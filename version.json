@@ -1,6 +1,20 @@
 {
-  "version": "2026.12.02-redesign",
-  "notes": "New look: green header, TV-style live scores, team colors, new fonts, background artwork, seasonal idle pictures and a startup screen.",
-  "assets": ["b-400.woff", "b-500.woff", "b-600.woff", "b-700.woff", "bc-600.woff", "bc-700.woff",
-             "bg-green.webp", "splash.webp", "idle-winter.webp", "idle-spring.webp", "idle-summer.webp", "idle-fall.webp", "app-icon.png", "fonts-ofl.txt"]
+  "version": "2026.12.02-b",
+  "notes": "Three rows of games on the main screen, and a sleep schedule (idle screen 1:00\u20138:00 AM) in Settings.",
+  "assets": [
+    "b-400.woff",
+    "b-500.woff",
+    "b-600.woff",
+    "b-700.woff",
+    "bc-600.woff",
+    "bc-700.woff",
+    "bg-green.webp",
+    "splash.webp",
+    "idle-winter.webp",
+    "idle-spring.webp",
+    "idle-summer.webp",
+    "idle-fall.webp",
+    "app-icon.png",
+    "fonts-ofl.txt"
+  ]
 }

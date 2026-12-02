@@ -411,6 +411,10 @@
     background: var(--accent); border: .4vh solid #fff; box-shadow: 0 .3vh 1vh rgba(0,0,0,.4); }
   .brow input[type=range] { -webkit-appearance: none; background: transparent; }
   .brow b { min-width: 5em; text-align: right; font-size: 2.6vh; }
+  .sleeprow { display: flex; align-items: center; flex-wrap: wrap; gap: 1vh 1vw; font-size: 2.4vh; margin-top: 1.4vh; }
+  .tstep { display: inline-flex; align-items: center; gap: .6vw; }
+  .tstep b { min-width: 5.6em; text-align: center; font-size: 2.8vh; }
+  .tstep button { width: 5.5vh; height: 5.5vh; border-radius: 1vh; border: .25vh solid var(--faint); background: var(--chip); font-size: 3vh; font-weight: 700; cursor: pointer; color: var(--text); }
   .morebtn { display: block; margin: 3vh auto 1vh; font-size: 2.4vh; font-weight: 700; padding: 1.4vh 2.4vw; border-radius: 1.4vh;
     border: .25vh solid var(--faint); background: var(--card); color: var(--muted); cursor: pointer; }
 
@@ -724,6 +728,31 @@
   #splash .spin { position: absolute; bottom: 8vh; left: 50%; width: 5vh; height: 5vh; margin-left: -2.5vh; border-radius: 50%;
     border: .5vh solid rgba(255, 255, 255, .18); border-top-color: var(--mint); animation: spin 1s linear infinite; }
   @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* three rows of games: the tiles in the sliding grid get a tighter layout (her pinned tiles keep theirs) */
+  #track .card:not(.xp) { padding: 1.1vh 1vw .9vh; }
+  #track .card:not(.xp) .top { font-size: 1.45vh; min-height: 2.6vh; }
+  #track .card:not(.xp) .livepill { padding: .2vh .6vw; font-size: 1.4vh; }
+  #track .card:not(.xp) .teams { gap: .3vh; }
+  #track .card:not(.xp) .row { padding: .3vh .6vw; }
+  #track .card:not(.xp) .logo { width: min(5.2vh, 17cqi); height: min(5.2vh, 17cqi); }
+  #track .card:not(.xp) .name b, #track .card.pre:not(.xp) .name b { font-size: 2.8vh; -webkit-line-clamp: 1; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #track .card:not(.xp) .name small { font-size: 1.5vh; }
+  #track .card:not(.xp) .rk { font-size: 1.9vh; }
+  #track .card:not(.xp) .score { font-size: 4.6vh; }
+  #track .card.bug.live:not(.xp) .score { padding: .25vh .5vw .1vh; border-radius: 1vh; }
+  #track .card:not(.xp) .foot { padding-top: .5vh; margin-top: .3vh; }
+  #track .card:not(.xp) .fclock { font-size: 2.6vh; }
+  #track .card:not(.xp) .ffinal { font-size: 2.4vh; }
+  #track .card:not(.xp) .fdate, #track .card:not(.xp) .tvpill { font-size: 1.6vh; }
+  #track .card.pre:not(.xp) .where { font-size: 1.45vh; margin-top: .3vh; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #track .card.pre:not(.xp) .teams { padding: .3vh 0; gap: .3vh; }
+  #track .card.pre:not(.xp) .bigwhen { padding: .5vh 0 0; border-top-width: .15vh; }
+  #track .card.pre:not(.xp) .bigwhen b { font-size: 2.8vh; display: inline; }
+  #track .card.pre:not(.xp) .bigwhen span { font-size: 1.7vh; margin-left: .6vw; }
+  #track .card:not(.xp) .mini { margin: .2vh 0; }
+  [data-text="large"] #track .card:not(.xp) :is(.name b, .name small, .rk, .score, .bigwhen, .where, .top) { zoom: 1.08; }
+  [data-text="larger"] #track .card:not(.xp) :is(.name b, .name small, .rk, .score, .bigwhen, .where, .top) { zoom: 1.15; }
 </style>
 </head>
 <body>
@@ -863,7 +892,7 @@ const DEFAULTS = {
   fieldStyle: 'classic',                   // football gamecast look: 'classic' | 'night' | 'clean'
 };
 const SPEEDS = { slow: { scroll: 9, flip: 20 }, medium: { scroll: 6, flip: 12 }, fast: { scroll: 4, flip: 8 } };
-const VISIBLE_ROWS = 2;
+const VISIBLE_ROWS = 3;                    // rows of game tiles on screen at once
 const FAV_ROTATE_SECONDS = 15;
 const DAY_START_HOUR = 4;                  // games before 4 a.m. still count as "last night"
 
@@ -889,6 +918,7 @@ settings.showNext = true;                  // upcoming games are always shown no
   delete settings.myTeams;
 }
 if (!['normal', 'large', 'larger'].includes(settings.textSize)) settings.textSize = 'large';
+if (!settings.sleep || typeof settings.sleep.start !== 'number') settings.sleep = { on: true, start: 60, end: 480 };   // idle screen 1:00–8:00 AM
 if (!Array.isArray(settings.favorites)) settings.favorites = structuredClone(DEFAULTS.favorites);
 let teamsSeen = load('ss.teams', {});   // { sport: { id: {name, loc, abbr, logo, conf} } }
 const saveSettings = () => save('ss.settings', settings);
@@ -2032,6 +2062,17 @@ function renderFavs() {
     : shown.length === 1 ? soloPinHTML(shown[0]) : shown.map(cardHTML).join('');
 }
 
+function fitFills() {
+  document.querySelectorAll('.card.fav .fill').forEach(f => {
+    for (let i = 0; i < 30 && f.scrollHeight > f.clientHeight + 2; i++) {
+      const plays = f.querySelectorAll('.play');
+      const last = plays.length > 1 ? plays[plays.length - 1] : f.lastElementChild;
+      if (!last || (last === f.firstElementChild && !plays.length)) break;
+      const sec = last.closest('.section'); last.remove();
+      if (sec && !sec.querySelector('.play, table, svg, .perf, .lastplay')) sec.remove();
+    }
+  });
+}
 function hideSplash() { const sp = $('#splash'); if (sp && !sp.classList.contains('gone')) { sp.classList.add('gone'); setTimeout(() => sp.remove(), 900); } }
 setTimeout(hideSplash, 12e3);
 function render() {
@@ -2058,6 +2099,7 @@ function render() {
   if (rowIdx > maxIdx()) rowIdx = 0;
   place(true);
   renderHeader();
+  fitFills();
 }
 
 // ⏸ stops the board from sliding (▶ starts it again); same setting as Settings → Auto-slide
@@ -3311,6 +3353,7 @@ function paintIdle() {
   $('#idleCount').innerHTML = idleCountHTML();
 }
 async function openIdle() {
+  idle.auto = false;
   closeDetail();
   document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
   idle.open = true;
@@ -3319,7 +3362,22 @@ async function openIdle() {
   paintIdle();
   await loadWeather(); paintIdle();
 }
-function closeIdle() { idle.open = false; $('#idle').classList.remove('open'); render(); }
+function closeIdle() { idle.open = false; idle.auto = false; $('#idle').classList.remove('open'); render(); }
+// Sleep schedule: the idle screen comes up by itself overnight and goes away in the morning
+const fmtMin = m => new Date(2000, 0, 1, Math.floor(m / 60), m % 60).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+let lastTouch = Date.now();
+document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
+function inSleepWindow(n = new Date()) {
+  const sl = settings.sleep, m = n.getHours() * 60 + n.getMinutes();
+  if (!sl?.on || sl.start === sl.end) return false;
+  return sl.start < sl.end ? m >= sl.start && m < sl.end : m >= sl.start || m < sl.end;
+}
+function sleepTick(n) {
+  const inWin = inSleepWindow(n);
+  if (inWin && !idle.open && Date.now() - lastTouch > (sleepTick.was ? 5 * 60e3 : 60e3)) { openIdle().then(() => {}); idle.auto = true; }
+  else if (!inWin && sleepTick.was && idle.open && idle.auto) closeIdle();
+  sleepTick.was = inWin;
+}
 // When one of her teams' games starts while the idle screen is up, go back to the scores by itself.
 function idleCheck() {
   if (idle.open && favs.some(f => !idle.liveAtOpen.has(f.game.id))) closeIdle();
@@ -3339,7 +3397,13 @@ function renderIdleSettings() {
       <div class="kb" id="wxkb" data-for="wxq"></div>
       <div class="chips">${wxPick.msg ? `<span class="note">${esc(wxPick.msg)}</span>` : ''}${(wxPick.results || []).map((r, i) =>
         `<button class="chip" data-wxpick="${i}">${esc(r.label)}</button>`).join('')}</div>` : ''}
-    <div class="note">Tap 🌙 at the top of the main screen for the idle screen: big clock, weather, and a countdown to your team’s next game. Tap anywhere to come back. It switches back to the scores by itself when one of your teams’ games starts.</div>`;
+    <div class="note">Tap 🌙 at the top of the main screen for the idle screen: big clock, weather, and a countdown to your team’s next game. Tap anywhere to come back. It switches back to the scores by itself when one of your teams’ games starts.</div>
+    <div class="sport-head" style="font-size:2.6vh;margin-top:2.4vh">Sleep schedule
+      <button class="switch ${settings.sleep.on ? 'on' : ''}" data-sleep="toggle" aria-label="Sleep schedule"></button></div>
+    ${settings.sleep.on ? `<div class="sleeprow">Idle screen from
+      <span class="tstep"><button data-sleep="start-">−</button><b>${fmtMin(settings.sleep.start)}</b><button data-sleep="start+">+</button></span>
+      to <span class="tstep"><button data-sleep="end-">−</button><b>${fmtMin(settings.sleep.end)}</b><button data-sleep="end+">+</button></span></div>
+    <div class="note">The screen switches to the idle screen at ${fmtMin(settings.sleep.start)} and back to the scores at ${fmtMin(settings.sleep.end)}. A tap in between shows the scores; after 5 minutes without a touch it goes back to the idle screen.</div>` : ''}`;
   if (wxPick.open) { renderKeyboard($('#wxkb')); }
 }
 async function searchTown() {
@@ -3357,6 +3421,12 @@ async function searchTown() {
 $('#settings').addEventListener('click', e => {
   const b = e.target.closest('#idleSet button'); if (!b || b.closest('.kb')) return;
   e.stopPropagation();
+  if (b.dataset.sleep) {
+    const a = b.dataset.sleep, sl = settings.sleep;
+    if (a === 'toggle') sl.on = !sl.on;
+    else { const k = a.startsWith('start') ? 'start' : 'end'; sl[k] = (sl[k] + (a.endsWith('+') ? 30 : -30) + 1440) % 1440; }
+    saveSettings(); return renderIdleSettings();
+  }
   if (b.dataset.act === 'wxchange') { wxPick.open = !wxPick.open; wxPick.results = null; wxPick.msg = ''; return renderIdleSettings(); }
   if (b.dataset.act === 'wxsearch') return searchTown();
   if (b.dataset.wxpick) {
@@ -3470,6 +3540,7 @@ function nightlyReload(n) {
 }
 function tick() {
   const n = new Date();
+  sleepTick(n);
   // countdowns: every second inside the last day, otherwise once a minute
   document.querySelectorAll('.cdtime[data-cd]').forEach(el => {
     const at = +el.dataset.cd;
@@ -3484,7 +3555,7 @@ applyTheme();
 paintIcons();
 document.documentElement.dataset.text = settings.textSize;
 tick(); setInterval(tick, 1000);
-if (load('ss.reopenIdle', false)) { save('ss.reopenIdle', false); setTimeout(openIdle, 1500); }
+if (load('ss.reopenIdle', false)) { save('ss.reopenIdle', false); setTimeout(() => { openIdle(); idle.auto = inSleepWindow(); }, 1500); }
 render();
 refresh();
 schedule();

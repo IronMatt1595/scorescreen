@@ -63,6 +63,15 @@
   #scroller { flex: 3 1 0; min-width: 0; overflow: hidden; position: relative; transition: opacity .35s; touch-action: none; }
   #board.f2 #scroller { flex: 2 1 0; }
   /* favorite tiles before the game: one normal tile column, two rows, pinned on the left */
+  .card.countdown { cursor: default; justify-content: center; align-items: center; gap: 1.6vh; text-align: center;
+    border-color: var(--fav-edge); background: linear-gradient(170deg, var(--fav-deep) 0%, var(--card) 70%); }
+  .cdtitle { display: flex; align-items: center; gap: .8vw; font-size: 2.6vh; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .cdtitle .logo { width: 6vh; height: 6vh; }
+  .cdtime { display: flex; justify-content: center; gap: 1.6vw; }
+  .cdu { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+  .cdu b { font-size: min(9vh, 26cqi); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .cdnext { font-size: 2vh; color: var(--muted); font-weight: 600; line-height: 1.35; }
+  .cdu small { font-size: 1.6vh; font-weight: 800; letter-spacing: .1em; color: var(--muted); margin-top: .6vh; }
   #board.fp #favWrap { flex: none; width: calc((100% - 3.3vw) / 4); display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
   #scroller.fade { opacity: 0; }
   #track { display: grid; grid-auto-flow: row dense; gap: var(--gap) 1.1vw; transition: transform .8s cubic-bezier(.4, 0, .2, 1); will-change: transform; }
@@ -384,6 +393,13 @@
   [data-text="larger"] .scard > * { zoom: 1.3; }
   [data-text="large"] .sched { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   [data-text="larger"] .sched { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .brow { display: flex; align-items: center; gap: 1.6vw; font-size: 3.2vh; }
+  .brow input[type=range] { flex: 1; height: 6vh; accent-color: var(--accent); cursor: pointer; }
+  .brow input[type=range]::-webkit-slider-runnable-track { height: 1.4vh; border-radius: 1vh; background: var(--faint); }
+  .brow input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 5vh; height: 5vh; margin-top: -1.8vh; border-radius: 50%;
+    background: var(--accent); border: .4vh solid #fff; box-shadow: 0 .3vh 1vh rgba(0,0,0,.4); }
+  .brow input[type=range] { -webkit-appearance: none; background: transparent; }
+  .brow b { min-width: 5em; text-align: right; font-size: 2.6vh; }
   .morebtn { display: block; margin: 3vh auto 1vh; font-size: 2.4vh; font-weight: 700; padding: 1.4vh 2.4vw; border-radius: 1.4vh;
     border: .25vh solid var(--faint); background: var(--card); color: var(--muted); cursor: pointer; }
 
@@ -579,6 +595,8 @@
 <div class="overlay" id="settings">
   <div class="ohead"><h2>Settings</h2><button class="done" id="done">Done</button></div>
   <div class="obody">
+    <h3>Screen brightness</h3>
+    <div class="sport" id="brightSet"></div>
     <h3>Wi-Fi</h3>
     <div id="wifiSummary"></div>
     <h3>My teams</h3>
@@ -1073,8 +1091,7 @@ async function refresh() {
     const dedupe = list => { const seen = new Set(); return list.filter(g => !liveIds.has(g.id) && !seen.has(g.id) && seen.add(g.id)); };
     const firstPicks = dedupe(primaries);
     // with nothing live and room for two tiles, fill the second spot with the team's following game
-    pins = favs.length || firstPicks.length >= 2 ? firstPicks
-      : dedupe([...firstPicks, ...extras.sort((a, b) => a.date - b.date)]).slice(0, 2);
+    pins = firstPicks;                       // one tile per team: its current or next game
     favNext = dedupe(upcomingAll).concat(favs.map(f => f.game)).sort((a, b) => (a.state === 'in' ? -1 : 0) - (b.state === 'in' ? -1 : 0) || a.date - b.date);
     const favIds = new Set([...liveIds, ...pins.map(g => g.id)]);
     // ESPN's team schedule leaves out records for games not played yet: fill them in from the game's details
@@ -1616,6 +1633,27 @@ function favCardHTML(f, rotor, xp) {
 // a game tapped open, drawn with the latest details we have
 const expandedHTML = (g, place) => favCardHTML({ game: expanded.detail?.fresh || g, detail: expanded.detail, names: [] }, '', place || true);
 
+/* ======================= countdown under her one pinned game ======================= */
+function countdownText(g) {
+  let left = Math.floor((g.date - Date.now()) / 60000);
+  if (left <= 0) return 'Starting soon';
+  const d = Math.floor(left / 1440); left -= d * 1440;
+  const h = Math.floor(left / 60), m = left - h * 60;
+  const u = (n, w) => `<span class="cdu"><b>${n}</b><small>${w}${n === 1 ? '' : 'S'}</small></span>`;
+  return (d ? u(d, 'DAY') : '') + u(h, 'HOUR') + (d ? '' : u(m, 'MINUTE'));
+}
+// counts down to her team's next game: the one on the tile above, or (after a final) the one after it
+function countdownCardHTML(pin) {
+  const me = favTeamOf(pin);
+  const g = pin.state === 'pre' ? pin
+    : favNext.find(x => x.state === 'pre' && x.sport === pin.sport && x.id !== pin.id && x.teams.some(t => t.id === me.id));
+  if (!g || g.tbd || /POSTPONED|CANCELED|DELAYED|SUSPENDED/.test(g.statusName)) return '';
+  const opp = g.teams.find(t => t.id !== me.id);
+  const next = g === pin ? '' : `<div class="cdnext">Next: ${g.neutral || !opp?.home ? 'vs' : 'at'} ${esc(opp?.name || '')} · ${esc(whenText(g, true)).replace(/ (AM|PM)/, '&nbsp;$1')}${g.tv ? ' · ' + esc(g.tv) : ''}</div>`;
+  return `<div class="card countdown"><div class="cdtitle">${logoHTML(me)}<span>${esc(START_WORD[SPORTS[g.sport].kind] || 'Starts in')}</span></div>
+    <div class="cdtime" data-cd="${g.date.getTime()}">${countdownText(g)}</div>${next}</div>`;
+}
+
 /* ======================= main board ======================= */
 // Live favorite games: big boxes (one or two). Otherwise favorite tiles sit in a normal-size column on the left.
 // A live game she shrank by tapping counts as a normal tile until it grows back.
@@ -1725,7 +1763,7 @@ function renderFavs() {
   for (let i = 0; i < slots; i++) shown.push(list[(favOffset + i) % n]);
   $('#favWrap').innerHTML = mode === 'big'
     ? shown.map((f, i) => favCardHTML(f, n > 2 ? `${(favOffset + i) % n + 1}/${n}` : '')).join('')
-    : shown.map(cardHTML).join('');
+    : shown.map(cardHTML).join('') + (shown.length === 1 ? countdownCardHTML(shown[0]) : '');
 }
 
 function render() {
@@ -2790,6 +2828,7 @@ let moreOpen = false;
 function applyTextSize() { document.documentElement.dataset.text = settings.textSize; if (lastUpdate) render(); }
 function renderSettings() {
   renderIdleSettings();
+  renderBrightness();
   renderUpdates();
   $('#wifiSummary').innerHTML = wifiSummaryHTML();
   if (ON_DEVICE && !renderSettings.checking) {
@@ -2859,7 +2898,7 @@ $('#settings').addEventListener('click', e => {
   renderSettings();
 });
 
-function openSettings() { moreOpen = false; upd.msg = ''; renderSettings(); $('#settings').classList.add('open'); if (ON_DEVICE) updApi('check').then(i => { upd.info = i; renderUpdates(); }).catch(() => {}); }
+function openSettings() { moreOpen = false; upd.msg = ''; renderSettings(); $('#settings').classList.add('open'); if (ON_DEVICE) loadBrightness(); if (ON_DEVICE) updApi('check').then(i => { upd.info = i; renderUpdates(); }).catch(() => {}); }
 function closeSettingsOnly() { $('#settings').classList.remove('open'); }
 $('#count').addEventListener('click', e => { if (e.target.closest('[data-act="wifi"]')) openWifi(); });
 function closeSettings() {
@@ -3060,6 +3099,38 @@ document.addEventListener('click', e => {
   if (a === 'auto-on' || a === 'auto-off') { settings.autoUpdate = a === 'auto-on'; saveSettings(); renderUpdates(); }
 });
 
+
+/* ======================= screen brightness (through the helper on the Pi) ======================= */
+const bright = { value: null, available: null };
+function renderBrightness() {
+  const el = $('#brightSet'); if (!el) return;
+  if (!ON_DEVICE) { el.innerHTML = '<div class="note" style="margin-top:0">Brightness works on the finished screen.</div>'; return; }
+  if (bright.available === false) { el.innerHTML = '<div class="note" style="margin-top:0">This screen’s brightness can’t be changed from here.</div>'; return; }
+  const v = bright.value ?? settings.brightness ?? 100;
+  el.innerHTML = `<div class="brow"><span aria-hidden="true">🔅</span>
+    <input type="range" id="brightRange" min="10" max="100" step="5" value="${v}" aria-label="Screen brightness">
+    <span aria-hidden="true">🔆</span><b id="brightVal">${v}%</b></div>`;
+}
+async function loadBrightness() {
+  try { const r = await fetch('/api/brightness').then(x => x.json()); bright.available = !!r.ok; if (r.ok) bright.value = r.value; } catch { bright.available = false; }
+  renderBrightness();
+}
+function setBrightness(v, save = true) {
+  bright.value = v;
+  if (save) { settings.brightness = v; saveSettings(); }
+  clearTimeout(setBrightness.t);
+  setBrightness.t = setTimeout(() => fetch('/api/brightness', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ value: v }) }).catch(() => {}), 120);
+}
+document.addEventListener('input', e => {
+  if (e.target.id !== 'brightRange') return;
+  const v = +e.target.value;
+  $('#brightVal').textContent = v + '%';
+  setBrightness(v);
+});
+// the screen forgets its brightness when it restarts: put back the one she picked
+if (ON_DEVICE && settings.brightness) setTimeout(() => setBrightness(settings.brightness, false), 2000);
+
 /* ======================= clock + start ======================= */
 // Once a night (4:05 AM) reload the page, unless something is open on screen.
 function nightlyReload(n) {
@@ -3074,6 +3145,7 @@ function nightlyReload(n) {
 }
 function tick() {
   const n = new Date();
+  if (n.getSeconds() === 0) document.querySelectorAll('.cdtime[data-cd]').forEach(el => { el.innerHTML = countdownText({ date: new Date(+el.dataset.cd) }); });
   $('#clock').textContent = n.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   $('#date').textContent = n.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   if (n.getSeconds() === 0) applyTheme();

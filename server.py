@@ -15,6 +15,7 @@ Score Screen helper — runs on the Raspberry Pi.
 
 Python 3 standard library only — nothing to install.
 """
+import glob
 import json
 import os
 import subprocess
@@ -152,6 +153,54 @@ def wifi_connect(ssid, password, hidden=False):
 def wifi_forget(ssid):
     ok, out = nmcli(['connection', 'delete', 'id', ssid])
     return {'ok': ok, 'error': None if ok else 'Couldn’t forget that network.'}
+
+
+# ======================= screen brightness =======================
+BACKLIGHT = os.environ.get('SCORE_BACKLIGHT', '/sys/class/backlight')
+
+
+def backlight():
+    found = sorted(glob.glob(os.path.join(BACKLIGHT, '*', 'max_brightness')))
+    return os.path.dirname(found[0]) if found else None
+
+
+def brightness_get():
+    d = backlight()
+    if not d:
+        return {'ok': False, 'error': 'No adjustable screen found.'}
+    try:
+        cur = int(open(os.path.join(d, 'brightness')).read())
+        top = int(open(os.path.join(d, 'max_brightness')).read()) or 1
+    except (OSError, ValueError):
+        return {'ok': False, 'error': 'Couldn’t read the screen brightness.'}
+    return {'ok': True, 'value': max(10, min(100, round(cur * 100 / top)))}
+
+
+def brightness_set(pct):
+    d = backlight()
+    if not d:
+        return {'ok': False, 'error': 'No adjustable screen found.'}
+    try:
+        pct = max(10, min(100, int(pct)))                   # never fully dark
+        top = int(open(os.path.join(d, 'max_brightness')).read()) or 1
+    except (OSError, ValueError, TypeError):
+        return {'ok': False, 'error': 'Bad brightness.'}
+    val = str(max(1, round(top * pct / 100)))
+    path = os.path.join(d, 'brightness')
+    try:
+        with open(path, 'w') as f:
+            f.write(val)
+    except PermissionError:
+        # the setting belongs to the system; the Pi's main user may change it with sudo (no password on Raspberry Pi OS)
+        try:
+            p = subprocess.run(['sudo', '-n', 'tee', path], input=val, capture_output=True, text=True, timeout=5)
+            if p.returncode != 0:
+                return {'ok': False, 'error': 'Not allowed to change the brightness.'}
+        except (OSError, subprocess.TimeoutExpired):
+            return {'ok': False, 'error': 'Not allowed to change the brightness.'}
+    except OSError:
+        return {'ok': False, 'error': 'Couldn’t change the brightness.'}
+    return {'ok': True, 'value': pct}
 
 
 # ======================= app updates =======================
@@ -292,6 +341,8 @@ class Handler(BaseHTTPRequestHandler):
         for prefix, base in ESPN.items():
             if self.path.startswith(prefix):
                 return self.proxy(base + self.path[len(prefix):])
+        if path == '/api/brightness':
+            return self.send_json(brightness_get()) if self.local_only() else None
         if path == '/api/update/check':
             return self.send_json(update_check()) if self.local_only() else None
         if path.startswith('/api/wifi/'):
@@ -308,6 +359,15 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split('?')[0]
+        if path == '/api/brightness':
+            if self.local_only():
+                try:
+                    length = min(int(self.headers.get('Content-Length') or 0), 256)
+                    value = json.loads(self.rfile.read(length) or b'{}').get('value')
+                except (ValueError, AttributeError):
+                    value = None
+                self.send_json(brightness_set(value))
+            return
         if path in ('/api/update/apply', '/api/update/rollback'):
             if self.local_only():
                 self.send_json(update_apply() if path.endswith('apply') else update_rollback())

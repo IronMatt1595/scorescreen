@@ -1,4 +1,4 @@
 {
-  "version": "2026.12.01",
-  "notes": "Update button in Settings, 12-hour times, emoji icons."
+  "version": "2026.12.01-b",
+  "notes": "Brightness slider in Settings. One tile per team (its current or next game) with a countdown to the next game."
 }

@@ -628,6 +628,8 @@
   .favtag { color: var(--mint) !important; }
   .row { border-radius: 1.2vh; padding: .7vh .7vw; margin: 0 -.7vw; background: linear-gradient(90deg, color-mix(in srgb, var(--tc, transparent) 17%, transparent), transparent 75%); }
   .teams .row + .row { margin-top: 0; }
+  .row.lost { background: linear-gradient(90deg, color-mix(in srgb, var(--tc, transparent) 7%, transparent), transparent 60%); }
+  .row.lost .logo { opacity: .55; }
   .name b, .rk { font-family: var(--disp); }
   .name b { font-weight: 700; font-size: 3.3vh; letter-spacing: .01em; }
   .card.pre .name b { font-size: 3.6vh; }
@@ -707,6 +709,7 @@
   #idle[data-season="summer"] { background-image: linear-gradient(90deg, rgba(4, 8, 7, .82), rgba(4, 8, 7, .45) 50%, rgba(4, 8, 7, .3)), url(assets/idle-summer.webp); }
   #idle[data-season="fall"] { background-image: linear-gradient(90deg, rgba(4, 8, 7, .82), rgba(4, 8, 7, .45) 50%, rgba(4, 8, 7, .3)), url(assets/idle-fall.webp); }
   #idle { color: #fff; }
+  #idle.night::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .45); pointer-events: none; }
   #idleClock { font-family: var(--disp); font-weight: 700; font-size: 30vh; }
   #idleDate { color: rgba(255, 255, 255, .92); }
   #idleWx b, .icount .u b, .icount .sep { font-family: var(--disp); }
@@ -1462,12 +1465,20 @@ const ICON_PATHS = {
 const icon = name => `<svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
 function paintIcons(root = document) { root.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); }); }
 // each team's color, for the bar along the top of a tile and the glow behind its row
-const teamVars = g => `--ca:${dotColor(awayOf(g))};--ch:${dotColor(homeOf(g))}`;
+// A team color that shows up on the dark tiles: its main color, else its second color; a black or near-white pair
+// (Iowa is black and gold) falls back to whichever is usable, else a neutral grey — never invisible.
+function teamTint(t) {
+  const usable = c => c && luminance(c) > .1 && luminance(c) < .93;
+  if (usable(t.color)) return t.color;
+  if (usable(t.alt)) return t.alt;
+  return [t.color, t.alt].find(c => c && luminance(c) >= .93) || '#8b949e';
+}
+const teamVars = g => `--ca:${teamTint(awayOf(g))};--ch:${teamTint(homeOf(g))}`;
 
 function teamRow(t, g) {
   const lost = g.state === 'post' && g.teams.some(x => x.winner) && !t.winner;
   const hasBall = g.sit?.possession && g.sit.possession === t.id;
-  return `<div class="row ${lost ? 'lost' : ''}" style="--tc:${dotColor(t)}">
+  return `<div class="row ${lost ? 'lost' : ''}" style="--tc:${teamTint(t)}">
     ${logoHTML(t)}
     <div class="name"><b>${t.rank ? `<span class="rk">${t.rank}</span>` : ''}${esc(t.name)}${hasBall ? '<span class="poss">●</span>' : ''}</b>
       <small>${esc(t.record)}</small></div>
@@ -1911,7 +1922,7 @@ function soloPinHTML(g) {
   if (g.state !== 'pre') return favCardHTML({ game: g, detail: null, names: [] }, '', false)
     .replace('class="card fav ', 'class="card fav solo ').replace('style="', 'style="grid-row: 1 / span 2;');
   const me = favTeamOf(g), opp = g.teams.find(t => t !== me) || homeOf(g);
-  const row = t => `<div class="srow" style="--tc:${dotColor(t)}">${logoHTML(t)}<div><small>${t.rank ? `#${t.rank} · ` : ''}${esc(t.record)}</small><b>${esc(t.name)}</b></div></div>`;
+  const row = t => `<div class="srow" style="--tc:${teamTint(t)}">${logoHTML(t)}<div><small>${t.rank ? `#${t.rank} · ` : ''}${esc(t.record)}</small><b>${esc(t.name)}</b></div></div>`;
   const when = whenText(g, true), [day, time] = when.includes(' · ') ? when.split(' · ') : ['', when];
   const where = whereText(g);
   return `<div class="card fav solo pre" data-game="${esc(g.id)}" style="grid-row: 1 / span 2;${teamVars(g)}">
@@ -2337,7 +2348,7 @@ function pregameHTML(g, d) {
     const f = d?.last5?.find(x => x.id === t.id);
     if (!f?.games.length) return `<div class="pgform"><h4>${esc(t.name)} · last games</h4><div class="loading">${d ? 'No games yet this season.' : 'Loading…'}</div></div>`;
     const w = f.games.filter(x => x.res === 'W').length, l = f.games.filter(x => x.res === 'L').length;
-    return `<div class="pgform" style="--tc:${dotColor(t)}"><h4><span>Last ${f.games.length} · ${w}–${l}</span><em>${esc(t.name)}</em></h4>
+    return `<div class="pgform" style="--tc:${teamTint(t)}"><h4><span>Last ${f.games.length} · ${w}–${l}</span><em>${esc(t.name)}</em></h4>
       ${f.games.map(x => `<div class="pgrow"><span class="dt">${esc(shortDate(x.date))}</span>
         <i class="res ${x.res === 'W' ? 'w' : x.res === 'L' ? 'l' : ''}">${esc(x.res || '–')}</i>
         <span class="sc">${esc(x.us)}–${esc(x.them)}</span>
@@ -3362,7 +3373,7 @@ async function openIdle() {
   paintIdle();
   await loadWeather(); paintIdle();
 }
-function closeIdle() { idle.open = false; idle.auto = false; $('#idle').classList.remove('open'); render(); }
+function closeIdle() { idle.open = false; idle.auto = false; nightDim(false); $('#idle').classList.remove('open'); render(); }
 // Sleep schedule: the idle screen comes up by itself overnight and goes away in the morning
 const fmtMin = m => new Date(2000, 0, 1, Math.floor(m / 60), m % 60).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 let lastTouch = Date.now();
@@ -3372,9 +3383,16 @@ function inSleepWindow(n = new Date()) {
   if (!sl?.on || sl.start === sl.end) return false;
   return sl.start < sl.end ? m >= sl.start && m < sl.end : m >= sl.start || m < sl.end;
 }
+const NIGHT_BRIGHTNESS = 10;                  // lowest the screen goes
+function nightDim(on) {
+  if (on === !!idle.dim) return;
+  idle.dim = on;
+  $('#idle').classList.toggle('night', on);
+  setBrightness(on ? NIGHT_BRIGHTNESS : settings.brightness ?? 100, false);
+}
 function sleepTick(n) {
   const inWin = inSleepWindow(n);
-  if (inWin && !idle.open && Date.now() - lastTouch > (sleepTick.was ? 5 * 60e3 : 60e3)) { openIdle().then(() => {}); idle.auto = true; }
+  if (inWin && !idle.open && Date.now() - lastTouch > (sleepTick.was ? 5 * 60e3 : 60e3)) { openIdle().then(() => {}); idle.auto = true; nightDim(true); }
   else if (!inWin && sleepTick.was && idle.open && idle.auto) closeIdle();
   sleepTick.was = inWin;
 }
@@ -3403,7 +3421,7 @@ function renderIdleSettings() {
     ${settings.sleep.on ? `<div class="sleeprow">Idle screen from
       <span class="tstep"><button data-sleep="start-">−</button><b>${fmtMin(settings.sleep.start)}</b><button data-sleep="start+">+</button></span>
       to <span class="tstep"><button data-sleep="end-">−</button><b>${fmtMin(settings.sleep.end)}</b><button data-sleep="end+">+</button></span></div>
-    <div class="note">The screen switches to the idle screen at ${fmtMin(settings.sleep.start)} and back to the scores at ${fmtMin(settings.sleep.end)}. A tap in between shows the scores; after 5 minutes without a touch it goes back to the idle screen.</div>` : ''}`;
+    <div class="note">The screen switches to the idle screen at ${fmtMin(settings.sleep.start)}, turned down to its dimmest, and back to the scores at its normal brightness at ${fmtMin(settings.sleep.end)}. A tap in between shows the scores; after 5 minutes without a touch it goes back to the idle screen.</div>` : ''}`;
   if (wxPick.open) { renderKeyboard($('#wxkb')); }
 }
 async function searchTown() {
@@ -3524,7 +3542,7 @@ document.addEventListener('input', e => {
   setBrightness(v);
 });
 // the screen forgets its brightness when it restarts: put back the one she picked
-if (ON_DEVICE && settings.brightness) setTimeout(() => setBrightness(settings.brightness, false), 2000);
+if (ON_DEVICE && settings.brightness) setTimeout(() => { if (!idle.dim) setBrightness(settings.brightness, false); }, 2000);
 
 /* ======================= clock + start ======================= */
 // Once a night (4:05 AM) reload the page, unless something is open on screen.
@@ -3555,7 +3573,7 @@ applyTheme();
 paintIcons();
 document.documentElement.dataset.text = settings.textSize;
 tick(); setInterval(tick, 1000);
-if (load('ss.reopenIdle', false)) { save('ss.reopenIdle', false); setTimeout(() => { openIdle(); idle.auto = inSleepWindow(); }, 1500); }
+if (load('ss.reopenIdle', false)) { save('ss.reopenIdle', false); setTimeout(() => { openIdle(); idle.auto = inSleepWindow(); if (idle.auto) nightDim(true); }, 1500); }
 render();
 refresh();
 schedule();

@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.02-d",
-  "notes": "If the internet or ESPN hiccups, the screen keeps the last complete list instead of dropping today's games, and retries every minute.",
+  "version": "2026.12.02-e",
+  "notes": "Wi-Fi watchdog: if the internet stops working for 3 minutes, the screen reconnects its Wi-Fi by itself. Wi-Fi power saving is turned off.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

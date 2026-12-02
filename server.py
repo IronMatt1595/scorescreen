@@ -21,8 +21,10 @@ import re
 import os
 import subprocess
 import shutil
+import socket
 import sys
 import threading
+import time
 import urllib.error
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -148,7 +150,88 @@ def wifi_connect(ssid, password, hidden=False):
         # A stale saved profile with an old password can block the new one: remove it and try once more.
         nmcli(['connection', 'delete', 'id', ssid])
         ok, out = nmcli(args, timeout=50)
+    if ok:
+        threading.Thread(target=powersave_off, daemon=True).start()
     return {'ok': True} if ok else {'ok': False, 'error': friendly(out)}
+
+
+# ======================= Wi-Fi watchdog =======================
+# The Pi's Wi-Fi chip can fall asleep and never wake: it still shows as connected, but nothing gets through.
+# Every minute, check that the internet can really be reached; after 3 failed minutes, reconnect the Wi-Fi
+# (then, if that didn't help, switch the radio off and on), at most once every 5 minutes.
+def log(msg):
+    print(time.strftime('%Y-%m-%d %H:%M:%S ') + msg, file=sys.stderr, flush=True)
+
+
+def nm(args, timeout=30):
+    """nmcli as this user; if NetworkManager says no, again through sudo (no password on Raspberry Pi OS)."""
+    ok, out = nmcli(args, timeout)
+    if not ok and re.search(r'not authori|insufficient privileges|permission', out, re.I):
+        try:
+            p = subprocess.run(['sudo', '-n', NMCLI, *args], capture_output=True, text=True, timeout=timeout)
+            ok, out = p.returncode == 0, ((p.stdout or '') + (p.stderr or '')).strip()
+        except (OSError, subprocess.TimeoutExpired) as e:
+            ok, out = False, str(e)
+    return ok, out
+
+
+def wifi_device():
+    ok, out = nmcli(['-t', '-f', 'DEVICE,TYPE', 'device'])
+    for line in out.splitlines() if ok else []:
+        f = split_terse(line)
+        if len(f) >= 2 and f[1] == 'wifi':
+            return f[0]
+    return None
+
+
+def online():
+    """True when the internet can really be reached: a name lookup and a connection to a public server."""
+    try:
+        socket.getaddrinfo('site.api.espn.com', 443)
+    except OSError:
+        return False
+    for host in ('1.1.1.1', '8.8.8.8'):
+        try:
+            socket.create_connection((host, 53), timeout=4).close()
+            return True
+        except OSError:
+            pass
+    return False
+
+
+def powersave_off():
+    """Turn off Wi-Fi power saving on the network in use (it is what puts the chip to sleep)."""
+    ok, out = nmcli(['-t', '-f', 'NAME,TYPE', 'connection', 'show', '--active'])
+    for line in out.splitlines() if ok else []:
+        f = split_terse(line)
+        if len(f) >= 2 and f[1] in ('802-11-wireless', 'wifi'):
+            done, msg = nm(['connection', 'modify', 'id', f[0], '802-11-wireless.powersave', '2'])
+            log(f'Wi-Fi power saving off for {f[0]}: {"ok" if done else msg[-120:]}')
+
+
+def watchdog():
+    time.sleep(90)                       # let the desktop and Wi-Fi settle after starting up
+    fails, last_fix, step = 0, 0.0, 0
+    while True:
+        if online():
+            if fails >= 3:
+                log('Internet is back.')
+            fails, step = 0, 0
+        else:
+            fails += 1
+            if fails >= 3 and time.time() - last_fix > 300:
+                dev = wifi_device()
+                if dev:
+                    if step % 2 == 0:
+                        ok, out = nm(['device', 'reconnect', dev], timeout=60)
+                        log(f'No internet for {fails} min: reconnecting Wi-Fi ({dev}): {"ok" if ok else out[-120:]}')
+                    else:
+                        nm(['radio', 'wifi', 'off']); time.sleep(4)
+                        ok, out = nm(['radio', 'wifi', 'on'])
+                        log(f'Still no internet: switched the Wi-Fi radio off and on: {"ok" if ok else out[-120:]}')
+                    step += 1
+                    last_fix = time.time()
+        time.sleep(60)
 
 
 def wifi_forget(ssid):
@@ -475,4 +558,7 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == '__main__':
     host = os.environ.get('SCORE_HOST', '0.0.0.0')   # 0.0.0.0 so a phone on the same Wi-Fi can open it too
     print(f'Score Screen running on http://localhost:{PORT}', file=sys.stderr)
+    if not os.environ.get('SCORE_NO_WATCHDOG'):
+        threading.Thread(target=powersave_off, daemon=True).start()
+        threading.Thread(target=watchdog, daemon=True).start()
     ThreadingHTTPServer((host, PORT), Handler).serve_forever()

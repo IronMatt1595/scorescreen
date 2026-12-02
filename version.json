@@ -1,4 +1,4 @@
 {
-  "version": "2026.12.01-h",
-  "notes": "Spotlight before a game: big countdown, each team's last five games, standings, last meeting and the arena."
+  "version": "2026.12.01-i",
+  "notes": "Cleaner last-five-games lists in Spotlight: date, result, score and opponent with logo, in a box for each team."
 }

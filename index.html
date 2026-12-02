@@ -557,17 +557,20 @@
   .pgcd .cdtime { gap: 4vw; }
   .pgcd .cdu b { font-size: 11vh; }
   .pgcd .cdu small { font-size: 2vh; }
-  .pgcols { display: grid; grid-template-columns: 1fr 1fr; gap: 4vw; flex: none; }
-  .pgform h4 { font-size: 2vh; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 1vh; font-weight: 800; }
-  .wl { display: flex; gap: .6vw; margin-bottom: 1.2vh; }
-  .wl i { font-style: normal; width: 4.6vh; height: 4.6vh; border-radius: 1vh; display: flex; align-items: center; justify-content: center;
-    font-size: 2.4vh; font-weight: 900; background: var(--faint); color: var(--muted); }
-  .wl i.w { background: rgba(63, 185, 80, .22); color: var(--win); }
-  .wl i.l { background: rgba(255, 77, 79, .18); color: var(--live); }
-  .pgrow { display: grid; grid-template-columns: 2.4vh 5.6em 1fr auto; gap: 1vw; font-size: 2.3vh; line-height: 1.55; font-variant-numeric: tabular-nums; }
-  .pgrow b.W { color: var(--win); } .pgrow b.L { color: var(--live); }
-  .pgrow .op { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pgrow .dt { color: var(--muted); }
+  .pgcols { display: grid; grid-template-columns: 1fr 1fr; gap: 3vw; flex: none; justify-items: center; }
+  .pgform { width: min(100%, 34vw); background: var(--raised); border: .25vh solid var(--card-edge); border-radius: 1.8vh; padding: 1.4vh 1.4vw; }
+  .pgform h4 { display: flex; align-items: center; gap: .8vw; font-size: 2.2vh; font-weight: 800; margin-bottom: 1vh; padding-bottom: 1vh; border-bottom: .2vh solid var(--faint); }
+  .pgform h4 .logo { width: 3.6vh; height: 3.6vh; }
+  .pgform h4 em { margin-left: auto; font-style: normal; font-size: 1.8vh; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .pgrow { display: grid; grid-template-columns: 4.2em 3.4vh 4.6em 1fr; align-items: center; gap: .9vw; font-size: 2.3vh; line-height: 1; padding: .55vh 0; font-variant-numeric: tabular-nums; }
+  .pgrow .dt { color: var(--muted); font-size: .9em; }
+  .pgrow .res { font-style: normal; height: 3.2vh; border-radius: .7vh; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.9vh; background: var(--faint); color: var(--muted); }
+  .pgrow .res.w { background: rgba(63, 185, 80, .22); color: var(--win); }
+  .pgrow .res.l { background: rgba(255, 77, 79, .18); color: var(--live); }
+  .pgrow .sc { font-weight: 700; }
+  .pgrow .op { display: flex; align-items: center; gap: .5vw; min-width: 0; white-space: nowrap; overflow: hidden; font-weight: 600; }
+  .pgrow .op small { color: var(--muted); font-size: .8em; font-weight: 600; width: 1.4em; }
+  .pgrow .op img { width: 3vh; height: 3vh; object-fit: contain; flex: none; }
   .pglines { text-align: center; font-size: 2.3vh; color: var(--muted); line-height: 1.7; flex: none; }
 </style>
 </head>
@@ -1001,7 +1004,7 @@ async function fetchDetail(game) {
       last5: (s.lastFiveGames || []).map(t => ({ id: String(t.team?.id), games: (t.events || []).slice(-5).reverse().map(e => {
         const home = String(e.homeTeamId) === String(t.team?.id);
         return { res: e.gameResult || '', us: home ? e.homeTeamScore : e.awayTeamScore, them: home ? e.awayTeamScore : e.homeTeamScore,
-          atVs: e.atVs || 'vs', opp: e.opponent?.abbreviation || '', oppName: e.opponent?.displayName || '', date: e.gameDate };
+          atVs: e.atVs || 'vs', opp: e.opponent?.abbreviation || '', oppName: e.opponent?.displayName || '', oppLogo: e.opponentLogo || e.opponent?.logo || '', date: e.gameDate };
       }) })),
       standings: (s.standings?.groups || []).flatMap(gr => {
         const conf = (gr.header || '').replace(/^\d{4}-\d{2}\s+/, '').replace(/ Conference Standings$| Standings$/, '').replace(/ Conference$/, '');
@@ -2094,10 +2097,12 @@ function pregameHTML(g, d) {
   const formCol = t => {
     const f = d?.last5?.find(x => x.id === t.id);
     if (!f?.games.length) return `<div class="pgform"><h4>${esc(t.name)} · last games</h4><div class="loading">${d ? 'No games yet this season.' : 'Loading…'}</div></div>`;
-    return `<div class="pgform"><h4>${esc(t.name)} · last ${f.games.length}</h4>
-      <div class="wl">${[...f.games].reverse().map(x => `<i class="${x.res === 'W' ? 'w' : x.res === 'L' ? 'l' : ''}">${esc(x.res || '–')}</i>`).join('')}</div>
-      ${f.games.map(x => `<div class="pgrow"><b class="${x.res === 'W' ? 'W' : x.res === 'L' ? 'L' : ''}">${esc(x.res)}</b><span class="sc">${esc(x.us)}–${esc(x.them)}</span>
-        <span class="op">${esc(x.atVs)} ${esc(x.opp)}</span><span class="dt">${esc(shortDate(x.date))}</span></div>`).join('')}</div>`;
+    const w = f.games.filter(x => x.res === 'W').length, l = f.games.filter(x => x.res === 'L').length;
+    return `<div class="pgform"><h4>${logoHTML(t)}<span>${esc(t.name)}</span><em>Last ${f.games.length} · ${w}–${l}</em></h4>
+      ${f.games.map(x => `<div class="pgrow"><span class="dt">${esc(shortDate(x.date))}</span>
+        <i class="res ${x.res === 'W' ? 'w' : x.res === 'L' ? 'l' : ''}">${esc(x.res || '–')}</i>
+        <span class="sc">${esc(x.us)}–${esc(x.them)}</span>
+        <span class="op"><small>${x.atVs === '@' ? 'at' : 'vs'}</small>${x.oppLogo ? `<img src="${esc(logoSrc(x.oppLogo))}" alt="" onerror="${LOGO_FALLBACK}">` : ''}${esc(x.opp)}</span></div>`).join('')}</div>`;
   };
   const lines = [];
   const st = g.teams.map(t => { const e = d?.standings?.find(x => x.id === t.id); return e ? `${esc(t.abbr)} ${ordinal(e.place)} in ${esc(e.conf)}${e.rec ? ` (${esc(e.rec)})` : ''}` : ''; }).filter(Boolean);

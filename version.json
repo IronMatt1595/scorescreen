@@ -1,4 +1,4 @@
 {
-  "version": "2026.12.01-d",
-  "notes": "Countdown to tip-off under the start time on the tall MSU tile."
+  "version": "2026.12.01-e",
+  "notes": "Countdown shows hours, minutes and seconds on game day."
 }

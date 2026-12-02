@@ -77,9 +77,10 @@
   .solocd { flex: none; text-align: center; padding: 1.6vh 0 .6vh; border-top: .2vh solid var(--faint); }
   .solocd > small { display: block; font-size: 1.8vh; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--fav-edge); margin-bottom: .8vh; }
   [data-theme="dark"] .solocd > small { color: #7fd1ae; }
-  .cdtime { display: flex; justify-content: center; gap: 2.4vw; }
+  .cdtime { display: flex; justify-content: center; gap: 2vw; }
+  .cdu b { min-width: 1.15em; text-align: center; }
   .cdu { display: flex; flex-direction: column; align-items: center; line-height: 1; }
-  .cdu b { font-size: min(7.5vh, 20cqi); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .cdu b { font-size: min(7vh, 17cqi); font-weight: 800; font-variant-numeric: tabular-nums; }
   .cdu small { font-size: 1.6vh; font-weight: 800; letter-spacing: .1em; color: var(--muted); margin-top: .6vh; }
   .cdsoon { font-size: 3.4vh; font-weight: 800; color: var(--live); }
   #board.fp #favWrap { flex: none; width: calc((100% - 3.3vw) / 4); display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
@@ -1653,14 +1654,15 @@ function soloPinHTML(g) {
   // day on one line, time on the next (it's too wide for one line in this column)
   return (html.slice(0, end) + cd + html.slice(end)).replace(/(<div class="bigwhen"><b>[^<]*?) · /, '$1<br>');
 }
-// "2 DAYS 4 HOURS", or "4 HOURS 12 MINUTES" on game day
+// "2 DAYS 4 HOURS"; inside the last day, hours, minutes and seconds ticking down
 function countdownText(date) {
-  let left = Math.floor((date - Date.now()) / 60000);
+  let left = Math.floor((date - Date.now()) / 1000);
   if (left <= 0) return '<span class="cdsoon">Starting soon</span>';
-  const d = Math.floor(left / 1440); left -= d * 1440;
-  const h = Math.floor(left / 60), m = left - h * 60;
-  const u = (n, w) => `<span class="cdu"><b>${n}</b><small>${w}${n === 1 ? '' : 'S'}</small></span>`;
-  return d ? u(d, 'DAY') + u(h, 'HOUR') : u(h, 'HOUR') + u(m, 'MINUTE');
+  const d = Math.floor(left / 86400); left -= d * 86400;
+  const h = Math.floor(left / 3600); left -= h * 3600;
+  const m = Math.floor(left / 60), sec = left - m * 60;
+  const u = (n, w, pad) => `<span class="cdu"><b>${pad ? String(n).padStart(2, '0') : n}</b><small>${w}${n === 1 && !pad ? '' : 'S'}</small></span>`;
+  return d ? u(d, 'DAY') + u(h, 'HOUR') : u(h, 'HOUR') + u(m, 'MIN', true) + u(sec, 'SEC', true);
 }
 const soloPin = id => favMode() === 'pin' && pinList().length === 1 && pinList()[0].id === id;
 
@@ -3156,7 +3158,11 @@ function nightlyReload(n) {
 }
 function tick() {
   const n = new Date();
-  if (n.getSeconds() === 0) document.querySelectorAll('.cdtime[data-cd]').forEach(el => { el.innerHTML = countdownText(new Date(+el.dataset.cd)); });
+  // countdowns: every second inside the last day, otherwise once a minute
+  document.querySelectorAll('.cdtime[data-cd]').forEach(el => {
+    const at = +el.dataset.cd;
+    if (at - n < 864e5 + 60e3 || n.getSeconds() === 0) el.innerHTML = countdownText(new Date(at));
+  });
     $('#clock').textContent = n.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   $('#date').textContent = n.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   if (n.getSeconds() === 0) applyTheme();

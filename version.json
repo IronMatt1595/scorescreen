@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.02-c",
-  "notes": "Team colors always visible (black-and-gold teams use gold), the losing team fades, and the screen dims to its lowest at night.",
+  "version": "2026.12.02-d",
+  "notes": "If the internet or ESPN hiccups, the screen keeps the last complete list instead of dropping today's games, and retries every minute.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

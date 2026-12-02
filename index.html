@@ -1002,9 +1002,13 @@ async function fetchSport(key) {
     if (d) q.set('dates', d.replace(/^[+-]/, ''));
     const path = `${sp.path}/scoreboard?${q}`;
     const req = d?.startsWith('+') ? getCached(path) : d?.startsWith('-') ? getCached(path, 10 * 60e3) : getJSON(path);
-    reqs.push(req.then(j => ({ g, j })).catch(() => null));
+    // today's list must come through: without it, today's games would silently drop off the screen
+    const needed = !d || !/^[+-]/.test(d);
+    reqs.push(req.then(j => ({ g, j })).catch(() => (needed ? { missing: true } : null)));
   }
-  const results = (await Promise.all(reqs)).filter(Boolean);
+  const got = await Promise.all(reqs);
+  if (got.some(r => r?.missing)) throw new Error('incomplete');     // keep this sport's last full list instead
+  const results = got.filter(Boolean);
   if (reqs.length && !results.length) throw new Error('offline');   // every request failed: no internet
 
   const games = new Map();
@@ -1295,7 +1299,7 @@ const recentFinal = g => g.state === 'post' && Date.now() - endTime(g) < FINAL_H
 const isToday = g => g.state === 'in' || recentFinal(g) || (g.state === 'pre' && dayKey(g.date) === dayKey(new Date()));
 function todayRank(g) { return g.state === 'in' ? 0 : g.state === 'pre' ? 1 : 2; }
 
-const lastGood = {};                 // each sport's last good list, kept if that sport's feed fails
+const lastGood = {}, lastGoodFav = {};                 // each sport's last good list, kept if that sport's feed fails
 async function refresh() {
   const gen = refresh.gen = (refresh.gen || 0) + 1;
   const on = Object.keys(SPORTS).filter(k => settings.sports[k].on);
@@ -1307,7 +1311,9 @@ async function refresh() {
         return r;
       }),
       Promise.all(settings.favorites.map(async f => {
-        try { const { games } = await fetchSchedule(f.sport, f.id); return { fav: f, games }; } catch { return null; }
+        const key = f.sport + '|' + f.id;
+        try { const { games } = await fetchSchedule(f.sport, f.id); lastGoodFav[key] = games; return { fav: f, games }; }
+        catch { return lastGoodFav[key] ? { fav: f, games: lastGoodFav[key] } : null; }   // a hiccup keeps her team's last schedule
       })),
     ]);
     if (gen !== refresh.gen) return;            // a newer refresh started meanwhile
@@ -1391,7 +1397,7 @@ async function refresh() {
     || favNext.some(g => g.state === 'pre' && g.date - Date.now() < 15 * 60e3);
   if (typeof idleCheck === 'function') idleCheck();
   clearTimeout(refresh.t);
-  refresh.t = setTimeout(refresh, anyLive ? 30e3 : 5 * 60e3);
+  refresh.t = setTimeout(refresh, lastError ? 60e3 : anyLive ? 30e3 : 5 * 60e3);   // after a failure, try again in a minute
 }
 
 // Records for a game that came from a team schedule (cached 30 minutes, so this is one extra request per game)

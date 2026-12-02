@@ -1,4 +1,4 @@
 {
-  "version": "2026.12.01-b",
-  "notes": "Brightness slider in Settings. One tile per team (its current or next game) with a countdown to the next game."
+  "version": "2026.12.01-c",
+  "notes": "When only one of her teams has a game coming up, it fills the left column as one tall tile."
 }

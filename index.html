@@ -63,15 +63,16 @@
   #scroller { flex: 3 1 0; min-width: 0; overflow: hidden; position: relative; transition: opacity .35s; touch-action: none; }
   #board.f2 #scroller { flex: 2 1 0; }
   /* favorite tiles before the game: one normal tile column, two rows, pinned on the left */
-  .card.countdown { cursor: default; justify-content: center; align-items: center; gap: 1.6vh; text-align: center;
-    border-color: var(--fav-edge); background: linear-gradient(170deg, var(--fav-deep) 0%, var(--card) 70%); }
-  .cdtitle { display: flex; align-items: center; gap: .8vw; font-size: 2.6vh; font-weight: 800; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-  .cdtitle .logo { width: 6vh; height: 6vh; }
-  .cdtime { display: flex; justify-content: center; gap: 1.6vw; }
-  .cdu { display: flex; flex-direction: column; align-items: center; line-height: 1; }
-  .cdu b { font-size: min(9vh, 26cqi); font-weight: 800; font-variant-numeric: tabular-nums; }
-  .cdnext { font-size: 2vh; color: var(--muted); font-weight: 600; line-height: 1.35; }
-  .cdu small { font-size: 1.6vh; font-weight: 800; letter-spacing: .1em; color: var(--muted); margin-top: .6vh; }
+  /* her only team with a game, filling the left column: bigger, with the teams centered in the space */
+  .card.fav.solo .teams { flex: 1; gap: 3vh; }
+  .card.fav.solo .fill { flex: none; }
+  .card.fav.solo .fill:empty { display: none; }
+  .card.fav.solo.pre .name b { font-size: min(3.8vh, 8.5cqi); }
+  .card.fav.solo .name small { font-size: 2.2vh; }
+  .card.fav.solo.pre .logo { width: min(9vh, 24cqi); height: min(9vh, 24cqi); }
+  .card.fav.solo .where { font-size: 2vh; }
+  .card.fav.solo .bigwhen b { font-size: min(4.2vh, 9cqi); }
+  .card.fav.solo .bigwhen span { font-size: 2.5vh; }
   #board.fp #favWrap { flex: none; width: calc((100% - 3.3vw) / 4); display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
   #scroller.fade { opacity: 0; }
   #track { display: grid; grid-auto-flow: row dense; gap: var(--gap) 1.1vw; transition: transform .8s cubic-bezier(.4, 0, .2, 1); will-change: transform; }
@@ -1633,26 +1634,12 @@ function favCardHTML(f, rotor, xp) {
 // a game tapped open, drawn with the latest details we have
 const expandedHTML = (g, place) => favCardHTML({ game: expanded.detail?.fresh || g, detail: expanded.detail, names: [] }, '', place || true);
 
-/* ======================= countdown under her one pinned game ======================= */
-function countdownText(g) {
-  let left = Math.floor((g.date - Date.now()) / 60000);
-  if (left <= 0) return 'Starting soon';
-  const d = Math.floor(left / 1440); left -= d * 1440;
-  const h = Math.floor(left / 60), m = left - h * 60;
-  const u = (n, w) => `<span class="cdu"><b>${n}</b><small>${w}${n === 1 ? '' : 'S'}</small></span>`;
-  return (d ? u(d, 'DAY') : '') + u(h, 'HOUR') + (d ? '' : u(m, 'MINUTE'));
+/* ======================= her only team with a game: one tall tile filling the left column ======================= */
+function soloPinHTML(g) {
+  return favCardHTML({ game: g, detail: null, names: [] }, '', false)
+    .replace('class="card fav ', `style="grid-row: 1 / span 2" class="card fav solo ${g.state === 'pre' ? 'pre ' : ''}`);
 }
-// counts down to her team's next game: the one on the tile above, or (after a final) the one after it
-function countdownCardHTML(pin) {
-  const me = favTeamOf(pin);
-  const g = pin.state === 'pre' ? pin
-    : favNext.find(x => x.state === 'pre' && x.sport === pin.sport && x.id !== pin.id && x.teams.some(t => t.id === me.id));
-  if (!g || g.tbd || /POSTPONED|CANCELED|DELAYED|SUSPENDED/.test(g.statusName)) return '';
-  const opp = g.teams.find(t => t.id !== me.id);
-  const next = g === pin ? '' : `<div class="cdnext">Next: ${g.neutral || !opp?.home ? 'vs' : 'at'} ${esc(opp?.name || '')} · ${esc(whenText(g, true)).replace(/ (AM|PM)/, '&nbsp;$1')}${g.tv ? ' · ' + esc(g.tv) : ''}</div>`;
-  return `<div class="card countdown"><div class="cdtitle">${logoHTML(me)}<span>${esc(START_WORD[SPORTS[g.sport].kind] || 'Starts in')}</span></div>
-    <div class="cdtime" data-cd="${g.date.getTime()}">${countdownText(g)}</div>${next}</div>`;
-}
+const soloPin = id => favMode() === 'pin' && pinList().length === 1 && pinList()[0].id === id;
 
 /* ======================= main board ======================= */
 // Live favorite games: big boxes (one or two). Otherwise favorite tiles sit in a normal-size column on the left.
@@ -1763,7 +1750,7 @@ function renderFavs() {
   for (let i = 0; i < slots; i++) shown.push(list[(favOffset + i) % n]);
   $('#favWrap').innerHTML = mode === 'big'
     ? shown.map((f, i) => favCardHTML(f, n > 2 ? `${(favOffset + i) % n + 1}/${n}` : '')).join('')
-    : shown.map(cardHTML).join('') + (shown.length === 1 ? countdownCardHTML(shown[0]) : '');
+    : shown.length === 1 ? soloPinHTML(shown[0]) : shown.map(cardHTML).join('');
 }
 
 function render() {
@@ -1910,6 +1897,7 @@ function glide(change) {
 // Her live game (already tall) shrinks to a square on a tap and grows back by itself after a couple of minutes.
 function tileTap(id, target) {
   if (target?.closest('[data-spot]')) return openSpotlight(id);
+  if (soloPin(id)) return;
   if (favs.some(f => f.game.id === id)) {
     glide(() => {
       if (collapsedLive.has(id)) { clearTimeout(collapsedLive.get(id)); collapsedLive.delete(id); }
@@ -3145,8 +3133,7 @@ function nightlyReload(n) {
 }
 function tick() {
   const n = new Date();
-  if (n.getSeconds() === 0) document.querySelectorAll('.cdtime[data-cd]').forEach(el => { el.innerHTML = countdownText({ date: new Date(+el.dataset.cd) }); });
-  $('#clock').textContent = n.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    $('#clock').textContent = n.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   $('#date').textContent = n.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   if (n.getSeconds() === 0) applyTheme();
   nightlyReload(n);

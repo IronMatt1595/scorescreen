@@ -73,6 +73,15 @@
   .card.fav.solo .where { font-size: 2vh; }
   .card.fav.solo .bigwhen b { font-size: min(4.2vh, 9cqi); }
   .card.fav.solo .bigwhen span { font-size: 2.5vh; }
+  .card.fav.solo.pre .bigwhen { border-bottom: none; padding-bottom: .4vh; }
+  .solocd { flex: none; text-align: center; padding: 1.6vh 0 .6vh; border-top: .2vh solid var(--faint); }
+  .solocd > small { display: block; font-size: 1.8vh; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--fav-edge); margin-bottom: .8vh; }
+  [data-theme="dark"] .solocd > small { color: #7fd1ae; }
+  .cdtime { display: flex; justify-content: center; gap: 2.4vw; }
+  .cdu { display: flex; flex-direction: column; align-items: center; line-height: 1; }
+  .cdu b { font-size: min(7.5vh, 20cqi); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .cdu small { font-size: 1.6vh; font-weight: 800; letter-spacing: .1em; color: var(--muted); margin-top: .6vh; }
+  .cdsoon { font-size: 3.4vh; font-weight: 800; color: var(--live); }
   #board.fp #favWrap { flex: none; width: calc((100% - 3.3vw) / 4); display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
   #scroller.fade { opacity: 0; }
   #track { display: grid; grid-auto-flow: row dense; gap: var(--gap) 1.1vw; transition: transform .8s cubic-bezier(.4, 0, .2, 1); will-change: transform; }
@@ -1636,8 +1645,22 @@ const expandedHTML = (g, place) => favCardHTML({ game: expanded.detail?.fresh ||
 
 /* ======================= her only team with a game: one tall tile filling the left column ======================= */
 function soloPinHTML(g) {
-  return favCardHTML({ game: g, detail: null, names: [] }, '', false)
+  const html = favCardHTML({ game: g, detail: null, names: [] }, '', false)
     .replace('class="card fav ', `style="grid-row: 1 / span 2" class="card fav solo ${g.state === 'pre' ? 'pre ' : ''}`);
+  const cd = g.state === 'pre' && !g.tbd && !/POSTPONED|CANCELED|DELAYED|SUSPENDED/.test(g.statusName)
+    ? `<div class="solocd"><small>${esc(START_WORD[SPORTS[g.sport].kind] || 'Starts in')}</small><div class="cdtime" data-cd="${g.date.getTime()}">${countdownText(g.date)}</div></div>` : '';
+  const end = html.lastIndexOf('</div>');
+  // day on one line, time on the next (it's too wide for one line in this column)
+  return (html.slice(0, end) + cd + html.slice(end)).replace(/(<div class="bigwhen"><b>[^<]*?) · /, '$1<br>');
+}
+// "2 DAYS 4 HOURS", or "4 HOURS 12 MINUTES" on game day
+function countdownText(date) {
+  let left = Math.floor((date - Date.now()) / 60000);
+  if (left <= 0) return '<span class="cdsoon">Starting soon</span>';
+  const d = Math.floor(left / 1440); left -= d * 1440;
+  const h = Math.floor(left / 60), m = left - h * 60;
+  const u = (n, w) => `<span class="cdu"><b>${n}</b><small>${w}${n === 1 ? '' : 'S'}</small></span>`;
+  return d ? u(d, 'DAY') + u(h, 'HOUR') : u(h, 'HOUR') + u(m, 'MINUTE');
 }
 const soloPin = id => favMode() === 'pin' && pinList().length === 1 && pinList()[0].id === id;
 
@@ -3133,6 +3156,7 @@ function nightlyReload(n) {
 }
 function tick() {
   const n = new Date();
+  if (n.getSeconds() === 0) document.querySelectorAll('.cdtime[data-cd]').forEach(el => { el.innerHTML = countdownText(new Date(+el.dataset.cd)); });
     $('#clock').textContent = n.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
   $('#date').textContent = n.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   if (n.getSeconds() === 0) applyTheme();

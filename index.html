@@ -572,19 +572,172 @@
   .pgrow .op small { color: var(--muted); font-size: .8em; font-weight: 600; width: 1.4em; }
   .pgrow .op img { width: 3vh; height: 3vh; object-fit: contain; flex: none; }
   .pglines { text-align: center; font-size: 2.3vh; color: var(--muted); line-height: 1.7; flex: none; }
+
+  /* =====================================================================
+     REDESIGN (Dec 2026): broadcast look — Barlow fonts, green header band,
+     TV score-bug tiles, team colors, artwork backgrounds
+     ===================================================================== */
+  @font-face { font-family: 'Barlow'; src: url(assets/b-400.woff) format('woff'); font-weight: 400; font-display: swap; }
+  @font-face { font-family: 'Barlow'; src: url(assets/b-500.woff) format('woff'); font-weight: 500; font-display: swap; }
+  @font-face { font-family: 'Barlow'; src: url(assets/b-600.woff) format('woff'); font-weight: 600; font-display: swap; }
+  @font-face { font-family: 'Barlow'; src: url(assets/b-700.woff) format('woff'); font-weight: 700 900; font-display: swap; }
+  @font-face { font-family: 'Barlow Condensed'; src: url(assets/bc-600.woff) format('woff'); font-weight: 400 600; font-display: swap; }
+  @font-face { font-family: 'Barlow Condensed'; src: url(assets/bc-700.woff) format('woff'); font-weight: 700 900; font-display: swap; }
+  :root { --disp: 'Barlow Condensed', 'Barlow', 'Arial Narrow', sans-serif; --mint: #7fd1ae; }
+  html, body { font-family: 'Barlow', -apple-system, 'Segoe UI', Roboto, Arial, sans-serif; }
+  [data-theme="dark"] body { background: #0c1412 url(assets/bg-green.webp) center / cover no-repeat; }
+  [data-theme="dark"] .overlay { background: #0c1412 url(assets/bg-green.webp) center / cover no-repeat; }
+  .icn { width: 1em; height: 1em; display: block; }
+
+  /* header: dark green broadcast band */
+  header { margin: -1.5vh -1.4vw 0; padding: 0 1.6vw; height: 9.4vh; gap: .7vw;
+    background: linear-gradient(180deg, #1d5848 0%, #15443a 100%); border-bottom: .2vh solid rgba(127, 209, 174, .28);
+    box-shadow: 0 .4vh 1.8vh rgba(0, 0, 0, .35); color: #fff; }
+  .when { padding-right: 1.4vw; margin-right: .4vw; border-right: .2vh solid rgba(255, 255, 255, .16); }
+  #clock { font-family: var(--disp); font-size: 5.6vh; font-weight: 700; color: #fff; line-height: .95; }
+  #clock small { font-size: 2.1vh; font-weight: 600; margin-left: .35vw; opacity: .85; }
+  #date { color: rgba(255, 255, 255, .8); font-size: 1.9vh; font-weight: 500; }
+  header .pill { height: 5.4vh; padding: 0 1.3vw; border-radius: 3vh; font-size: 2.1vh; font-weight: 700; letter-spacing: .02em;
+    border: .2vh solid rgba(255, 255, 255, .12); background: rgba(6, 22, 18, .45); color: rgba(255, 255, 255, .85); }
+  #leagueBar .pill.on { background: rgba(127, 209, 174, .18); border-color: rgba(127, 209, 174, .5); color: #fff; }
+  #leagueBar .pill:not(.on) { background: rgba(6, 12, 11, .75); color: rgba(255, 255, 255, .55); }
+  header .pill.action { background: rgba(6, 18, 15, .6); border-color: rgba(255, 255, 255, .14); color: #fff; }
+  header .pill .ico { filter: none; font-size: 2.6vh; display: flex; }
+  header .iconbtn { width: 6vh; height: 6vh; border-radius: 1.8vh; font-size: 2.8vh; color: #fff;
+    background: rgba(6, 18, 15, .6); border: .2vh solid rgba(255, 255, 255, .14); }
+  header .iconbtn.paused { border-color: var(--gold); color: var(--gold); }
+  #count { color: rgba(255, 255, 255, .78); font-size: 1.7vh; }
+  #count .offline { background: rgba(0, 0, 0, .35); }
+
+  /* tiles: dark glass, a bar of both teams' colors along the top, a faint glow of each team's color behind its row */
+  [data-theme="dark"] .card { background: linear-gradient(180deg, rgba(30, 38, 40, .93), rgba(17, 23, 25, .95));
+    border: .2vh solid rgba(255, 255, 255, .09); box-shadow: 0 .6vh 2vh rgba(0, 0, 0, .35); }
+  .card { border-radius: 2vh; position: relative; }
+  .card[style*="--ca"]::before { content: ""; position: absolute; left: 1.4vw; right: 1.4vw; top: 0; height: .55vh; border-radius: 0 0 .5vh .5vh;
+    background: linear-gradient(90deg, var(--ca) 0 49.5%, transparent 49.5% 50.5%, var(--ch) 50.5% 100%); opacity: .95; }
+  [data-theme="dark"] .card.mine, [data-theme="dark"] .card.fav:not(.plain) { background: linear-gradient(170deg, rgba(26, 74, 62, .94) 0%, rgba(17, 27, 27, .95) 58%);
+    border-color: rgba(63, 163, 124, .75); }
+  [data-theme="dark"] .card.live { border-color: rgba(255, 77, 79, .35); }
+  .top { font-size: 1.75vh; }
+  .league { background: none; padding: 0; letter-spacing: .16em; font-weight: 700; color: var(--muted); }
+  [data-theme="dark"] .league { color: rgba(255, 255, 255, .72); }
+  .favtag { color: var(--mint) !important; }
+  .row { border-radius: 1.2vh; padding: .7vh .7vw; margin: 0 -.7vw; background: linear-gradient(90deg, color-mix(in srgb, var(--tc, transparent) 17%, transparent), transparent 75%); }
+  .teams .row + .row { margin-top: 0; }
+  .name b, .rk { font-family: var(--disp); }
+  .name b { font-weight: 700; font-size: 3.3vh; letter-spacing: .01em; }
+  .card.pre .name b { font-size: 3.6vh; }
+  .rk { font-size: 2.2vh; color: var(--muted); font-weight: 600; }
+  .name small { font-size: 1.8vh; font-weight: 500; }
+  .score { font-family: var(--disp); font-weight: 700; font-size: 6.2vh; line-height: 1; font-variant-numeric: tabular-nums; }
+  .card.bug.live .score { background: #0a0e0f; border: .2vh solid rgba(255, 255, 255, .12); border-radius: 1.2vh; padding: .5vh .7vw .3vh; min-width: 2.3em; text-align: center; }
+  .card.bug .teams { gap: .9vh; }
+  .livepill { margin-left: auto; display: inline-flex; align-items: center; gap: .45vw; padding: .45vh .8vw; border-radius: 2vh; font-size: 1.6vh; font-weight: 800; letter-spacing: .1em;
+    background: rgba(255, 77, 79, .14); border: .2vh solid rgba(255, 77, 79, .5); color: #ff7c7e; flex: none; }
+  .livepill::before { content: ""; width: 1vh; height: 1vh; border-radius: 50%; background: #ff4d4f; animation: pulse 1.6s infinite; }
+  .foot { display: flex; align-items: center; justify-content: space-between; gap: .8vw; border-top: .15vh solid rgba(255, 255, 255, .09); padding-top: 1.1vh; margin-top: .6vh; flex: none; }
+  .fclock { font-family: var(--disp); font-weight: 700; font-size: 3.4vh; color: #ff6b6d; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ffinal { font-family: var(--disp); font-weight: 700; font-size: 3.1vh; white-space: nowrap; }
+  .fdate { color: var(--muted); font-size: 1.8vh; white-space: nowrap; }
+  .tvpill { font-style: normal; flex: none; background: rgba(255, 255, 255, .07); border: .15vh solid rgba(255, 255, 255, .15); border-radius: .8vh;
+    padding: .35vh .7vw; font-weight: 700; font-size: 1.9vh; color: var(--text); max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .when2, .bigwhen b { font-family: var(--disp); font-weight: 700; }
+  .card.pre .bigwhen b { font-size: 3.7vh; }
+  .card.pre .bigwhen span { font-size: 2.1vh; }
+  .where { font-size: 1.7vh; }
+
+  /* her only team with a game: the tall tile from the mockup */
+  .card.fav.solo.pre { gap: 1.5vh; padding: 2.2vh 1.6vw 1.8vh; }
+  .steams { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 1.4vh; min-height: 0; }
+  .srow { display: flex; align-items: center; gap: 1.2vw; min-width: 0; }
+  .srow .logo { width: min(9.5vh, 23cqi); height: min(9.5vh, 23cqi); }
+  .srow div { min-width: 0; }
+  .srow small { display: block; font-family: var(--disp); font-weight: 600; font-size: 2.3vh; color: var(--mint); }
+  .srow b { display: block; font-family: var(--disp); font-weight: 700; font-size: min(4.6vh, 10.5cqi); line-height: 1.05; overflow-wrap: break-word; }
+  .svs { display: flex; align-items: center; gap: 1vw; color: var(--muted); font-size: 1.8vh; font-weight: 600; }
+  .svs::before, .svs::after { content: ""; flex: 1; height: .15vh; background: rgba(255, 255, 255, .12); }
+  .swhen { flex: none; border-top: .15vh solid rgba(255, 255, 255, .1); padding-top: 1.4vh; }
+  .swhen small { display: block; font-size: 2.6vh; font-weight: 600; opacity: .85; }
+  .swhen b { display: block; font-family: var(--disp); font-weight: 700; font-size: min(8vh, 19cqi); line-height: 1; margin-top: .4vh; }
+  .swhen b i { font-style: normal; font-size: .55em; }
+  .swhen > span { display: block; margin-top: .8vh; color: var(--muted); font-size: 2vh; }
+  .scd { flex: none; display: flex; align-items: center; gap: .7vw; background: rgba(4, 12, 10, .55); border: .15vh solid rgba(255, 255, 255, .1);
+    border-radius: 1.4vh; padding: 1.2vh 1.2vw; color: var(--mint); font-size: 2.1vh; font-weight: 600; }
+  .scd .icn { font-size: 2.6vh; }
+  .scd b { margin-left: auto; font-family: var(--disp); font-weight: 700; font-size: min(4.6vh, 11cqi); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  /* Spotlight: same background, team-color band across the top before a game, condensed numbers */
+  [data-theme="dark"] #detail.spot .dbox { background: #0d1513 url(assets/bg-green.webp) center / cover no-repeat; }
+  #detail .side b, #detail .bigscore, #detail .mid b, .midclock, .middd { font-family: var(--disp); font-weight: 700; }
+  #detail.spot .dbox.pre .matchup { margin: -2.4vh -2.6vw 0; padding: 4.2vh 3.4vw 3vh; border-bottom: .35vh solid transparent;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--ca) 42%, #121a19), color-mix(in srgb, var(--ch) 42%, #121a19)) padding-box,
+                linear-gradient(90deg, var(--ca), var(--ch)) border-box; }
+  #detail.spot .dbox.pre .side { grid-template-columns: auto minmax(0, 1fr); column-gap: 1.6vw; }
+  #detail.spot .dbox.pre .side .logo { grid-column: 1; grid-row: 1 / span 2; width: 13vh; height: 13vh; }
+  #detail.spot .dbox.pre .side > div:not(.bigscore) { grid-column: 2; grid-row: 1 / span 2; text-align: left; }
+  #detail.spot .dbox.pre .side.home { grid-template-columns: minmax(0, 1fr) auto; }
+  #detail.spot .dbox.pre .side.home .logo { grid-column: 2; }
+  #detail.spot .dbox.pre .side.home > div:not(.bigscore) { grid-column: 1; text-align: right; }
+  #detail.spot .dbox.pre .side b { font-size: 6vh; }
+  #detail.spot .dbox.pre .side small { font-family: var(--disp); font-size: 3vh; font-weight: 600; }
+  #detail.spot .dbox.pre .mid { font-size: 2.4vh; color: rgba(255, 255, 255, .8); }
+  #detail.spot .dbox.pre .mid b { font-size: 6vh; line-height: 1.05; color: #fff; }
+  .pgcd .cdu b { font-family: var(--disp); font-weight: 700; font-size: 13vh; }
+  .pgcd .cdtime { gap: 3.4vw; }
+  .pgcd .cdu + .cdu { position: relative; }
+  .pgcd .cdu + .cdu::before { content: ":"; position: absolute; left: -2.3vw; top: 1vh; font-family: var(--disp); font-size: 9vh; font-weight: 700; color: rgba(255, 255, 255, .35); }
+  .pgform { position: relative; background: rgba(20, 28, 29, .9); width: 100%; }
+  .pgform::before { content: ""; position: absolute; left: 1.4vw; top: 0; width: 5vw; height: .5vh; border-radius: 0 0 .4vh .4vh; background: var(--tc, var(--mint)); }
+  .pgform h4 { align-items: baseline; }
+  .pgform h4 span { font-family: var(--disp); font-size: 3.4vh; font-weight: 700; color: var(--text); text-transform: none; letter-spacing: 0; }
+  .pgform h4 em { text-transform: none; letter-spacing: 0; font-size: 2vh; font-weight: 500; }
+  .pgrow { grid-template-columns: 4.4em 3.4vh 4.2em 1fr; font-size: 2.4vh; }
+  .pgrow .sc { font-family: var(--disp); font-size: 1.2em; }
+  .pgrow .op small { color: var(--muted); font-size: .85em; width: 1.8em; }
+  .pgrow .op img { width: 3.4vh; height: 3.4vh; }
+
+  /* idle screen: a picture for the time of year, a glassy green card */
+  #idle[data-season] { background: #0b1210 center / cover no-repeat; }
+  #idle[data-season="winter"] { background-image: linear-gradient(90deg, rgba(4, 8, 7, .82), rgba(4, 8, 7, .45) 50%, rgba(4, 8, 7, .3)), url(assets/idle-winter.webp); }
+  #idle[data-season="spring"] { background-image: linear-gradient(90deg, rgba(4, 8, 7, .82), rgba(4, 8, 7, .45) 50%, rgba(4, 8, 7, .3)), url(assets/idle-spring.webp); }
+  #idle[data-season="summer"] { background-image: linear-gradient(90deg, rgba(4, 8, 7, .82), rgba(4, 8, 7, .45) 50%, rgba(4, 8, 7, .3)), url(assets/idle-summer.webp); }
+  #idle[data-season="fall"] { background-image: linear-gradient(90deg, rgba(4, 8, 7, .82), rgba(4, 8, 7, .45) 50%, rgba(4, 8, 7, .3)), url(assets/idle-fall.webp); }
+  #idle { color: #fff; }
+  #idleClock { font-family: var(--disp); font-weight: 700; font-size: 30vh; }
+  #idleDate { color: rgba(255, 255, 255, .92); }
+  #idleWx b, .icount .u b, .icount .sep { font-family: var(--disp); }
+  .icount { gap: .8vw; }
+  .icount .u { min-width: 6.5vw; }
+  .icount .u b { font-size: 9.5vh; }
+  .icount .sep { font-size: 7.5vh; color: rgba(127, 209, 174, .7); }
+  #idleWx span { color: rgba(255, 255, 255, .78); }
+  .icard { background: rgba(20, 52, 44, .78); border: .2vh solid rgba(127, 209, 174, .25); backdrop-filter: blur(.8vh); box-shadow: 0 1vh 3vh rgba(0, 0, 0, .4); }
+  .icard.next { background: rgba(22, 60, 50, .82); }
+  .imatch b { font-family: var(--disp); font-size: 3.6vh; }
+  .iwhen { font-family: var(--disp); font-size: 4vh; }
+  .idleHint { left: 50%; right: auto; transform: translateX(-50%); padding: 1.2vh 2.4vw; border-radius: 4vh; background: rgba(8, 14, 13, .75);
+    border: .15vh solid rgba(255, 255, 255, .14); color: rgba(255, 255, 255, .9); font-size: 2.2vh; }
+
+  /* startup splash: the arena picture while the first scores load */
+  #splash { position: fixed; inset: 0; z-index: 100; background: #050807 url(assets/splash.webp) center / cover no-repeat; transition: opacity .8s; }
+  #splash.gone { opacity: 0; pointer-events: none; }
+  #splash .spin { position: absolute; bottom: 8vh; left: 50%; width: 5vh; height: 5vh; margin-left: -2.5vh; border-radius: 50%;
+    border: .5vh solid rgba(255, 255, 255, .18); border-top-color: var(--mint); animation: spin 1s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
 <body>
+<div id="splash" aria-hidden="true"><div class="spin"></div></div>
 <header>
   <div class="when"><div id="clock"></div><div id="date"></div></div>
   <div class="bar" id="leagueBar"></div>
   <div class="spacer"></div>
   <div id="count"></div>
-  <button class="pill action" id="standBtn"><span class="ico">🏆</span>Standings</button>
-  <button class="pill action" id="schedBtn"><span class="ico">📅</span>Schedule</button>
+  <button class="pill action" id="standBtn"><span class="ico" data-icon="standings"></span>Standings</button>
+  <button class="pill action" id="schedBtn"><span class="ico" data-icon="calendar"></span>Schedule</button>
   <button class="iconbtn" id="pauseBtn" aria-label="Pause sliding"></button>
-  <button class="iconbtn" id="idleBtn" aria-label="Idle screen">🌙</button>
-  <button class="iconbtn" id="gear" aria-label="Settings">⚙</button>
+  <button class="iconbtn" id="idleBtn" aria-label="Idle screen" data-icon="moon"></button>
+  <button class="iconbtn" id="gear" aria-label="Settings" data-icon="gear"></button>
 </header>
 
 <main id="board">
@@ -1004,7 +1157,7 @@ async function fetchDetail(game) {
       last5: (s.lastFiveGames || []).map(t => ({ id: String(t.team?.id), games: (t.events || []).slice(-5).reverse().map(e => {
         const home = String(e.homeTeamId) === String(t.team?.id);
         return { res: e.gameResult || '', us: home ? e.homeTeamScore : e.awayTeamScore, them: home ? e.awayTeamScore : e.homeTeamScore,
-          atVs: e.atVs || 'vs', opp: e.opponent?.abbreviation || '', oppName: e.opponent?.displayName || '', oppLogo: e.opponentLogo || e.opponent?.logo || '', date: e.gameDate };
+          atVs: e.atVs || 'vs', opp: e.opponent?.abbreviation || '', oppName: e.opponent?.displayName || '', oppLogo: e.opponentLogo || e.opponent?.logo || '', oppId: String(e.opponent?.id || ''), date: e.gameDate };
       }) })),
       standings: (s.standings?.groups || []).flatMap(gr => {
         const conf = (gr.header || '').replace(/^\d{4}-\d{2}\s+/, '').replace(/ Conference Standings$| Standings$/, '').replace(/ Conference$/, '');
@@ -1265,10 +1418,26 @@ function logoHTML(t, cls = 'logo') {
     : `<div class="${cls} blank">${esc(t.abbr || '')}</div>`;
 }
 
+/* ======================= icons (rounded line style, drawn in code so they stay sharp) ======================= */
+const ICON_PATHS = {
+  standings: '<path d="M5 20V12M10 20V6M15 20v-9M20 20V9"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/><rect x="9.5" y="13" width="5" height="4" rx="1" stroke="#7fd1ae"/>',
+  moon: '<path d="M19.5 14.8A8 8 0 1 1 9.2 4.5a6.4 6.4 0 0 0 10.3 10.3z"/>',
+  gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2.8l1.6 2.4 2.8-.8.5 2.9 2.7 1.1-1 2.7 1.9 2.2-2.3 1.8.4 2.9-2.9.3-1.2 2.6-2.5-1.5-2.5 1.5-1.2-2.6-2.9-.3.4-2.9-2.3-1.8 1.9-2.2-1-2.7 2.7-1.1.5-2.9 2.8.8z"/>',
+  pause: '<path d="M8.5 5v14M15.5 5v14" stroke-width="3.2"/>',
+  play: '<path d="M8 5.5v13l11-6.5z" fill="currentColor"/>',
+  clock: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  pin: '<path d="M9 3.5h6M10 3.5v6l-3 4h10l-3-4v-6M12 13.5V20"/>',
+};
+const icon = name => `<svg class="icn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON_PATHS[name] || ''}</svg>`;
+function paintIcons(root = document) { root.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = icon(el.dataset.icon); }); }
+// each team's color, for the bar along the top of a tile and the glow behind its row
+const teamVars = g => `--ca:${dotColor(awayOf(g))};--ch:${dotColor(homeOf(g))}`;
+
 function teamRow(t, g) {
   const lost = g.state === 'post' && g.teams.some(x => x.winner) && !t.winner;
   const hasBall = g.sit?.possession && g.sit.possession === t.id;
-  return `<div class="row ${lost ? 'lost' : ''}">
+  return `<div class="row ${lost ? 'lost' : ''}" style="--tc:${dotColor(t)}">
     ${logoHTML(t)}
     <div class="name"><b>${t.rank ? `<span class="rk">${t.rank}</span>` : ''}${esc(t.name)}${hasBall ? '<span class="poss">●</span>' : ''}</b>
       <small>${esc(t.record)}</small></div>
@@ -1642,7 +1811,7 @@ function cardHTML(g) {
     // not started: teams, then the day, time and channel in big type; where it's played sits up top
     const off = /POSTPONED|CANCELED|DELAYED|SUSPENDED/.test(g.statusName);
     const where = whereText(g);
-    return `<div class="card pre ${mine ? 'mine' : ''}" data-game="${esc(g.id)}">
+    return `<div class="card pre ${mine ? 'mine' : ''}" data-game="${esc(g.id)}" style="${teamVars(g)}">
       ${top}
       ${where ? `<div class="where">${esc(where)}${g.neutral ? ' (neutral site)' : ''}</div>` : ''}
       ${g.note ? `<div class="where note3">${esc(g.note)}</div>` : ''}
@@ -1650,12 +1819,20 @@ function cardHTML(g) {
       <div class="bigwhen"><b>${esc(off ? g.detail : whenText(g, true)).replace(/ (AM|PM)/, '&nbsp;$1')}</b><span>${esc(g.tv ? 'on ' + g.tv : 'TV not announced yet')}</span></div>
     </div>`;
   }
-  return `<div class="card ${g.state === 'in' ? 'live' : ''} ${mine ? 'mine' : ''}" data-game="${esc(g.id)}">
-    ${top}
-    ${tileWhen(g)}
+  // started or finished: TV score bug look — LIVE tag up top, scores in boxes, clock and channel along the bottom
+  const live = g.state === 'in';
+  const off = /POSTPONED|CANCELED|DELAYED|SUSPENDED/.test(g.statusName);
+  const foot = live
+    ? `<span class="fclock">${esc(g.detail)}</span>${g.tv ? `<span class="tvpill">${esc(g.tv)}</span>` : ''}`
+    : `<span class="ffinal">${esc(off ? g.detail : (g.detail || 'Final').replace(/^Final\//, 'Final · '))}</span><span class="fdate">${esc(g.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }))}</span>`;
+  return `<div class="card ${live ? 'live' : ''} ${mine ? 'mine' : ''} bug" data-game="${esc(g.id)}" style="${teamVars(g)}">
+    <div class="top"><span class="league">${SPORTS[g.sport].short}</span>
+      ${mine ? `<span class="favtag">★ ${esc(mine)}</span>` : ''}
+      ${live ? '<span class="livepill">LIVE</span>' : ''}</div>
     <div class="teams">${g.teams.map(t => teamRow(t, g)).join('')}</div>
     ${miniGamecast(g)}
     ${g.sit?.dd ? `<div class="bottom"><span class="situation">${esc(g.sit.dd)}</span></div>` : ''}
+    <div class="foot">${foot}</div>
   </div>`;
 }
 
@@ -1684,7 +1861,7 @@ function favCardHTML(f, rotor, xp) {
       + (d?.headline ? `<div class="section"><div class="lastplay">${esc(d.headline)}</div></div>` : '');
   }
   const where = whereText(g);
-  return `<div class="card fav ${label ? '' : 'plain'} ${xp ? 'xp' : ''} ${g.state === 'in' ? 'live' : ''}" data-game="${esc(g.id)}"${xp ? ` style="${xp === true ? 'grid-row: span 2' : xp}"` : ''}>
+  return `<div class="card fav ${label ? '' : 'plain'} ${xp ? 'xp' : ''} ${g.state === 'in' ? 'live' : ''}" data-game="${esc(g.id)}" style="${teamVars(g)}${xp ? ';' + (xp === true ? 'grid-row: span 2' : xp) : ''}">
     <div class="top"><span class="league">${SPORTS[g.sport].short}</span>
       ${label ? `<span class="favtag">★ ${esc(label)}</span>` : ''}${rotor ? `<span class="rotor">${rotor}</span>` : ''}
       <span class="topright">${g.state === 'pre' ? '' : statusHTML(g)}
@@ -1700,13 +1877,31 @@ const expandedHTML = (g, place) => favCardHTML({ game: expanded.detail?.fresh ||
 
 /* ======================= her only team with a game: one tall tile filling the left column ======================= */
 function soloPinHTML(g) {
-  const html = favCardHTML({ game: g, detail: null, names: [] }, '', false)
-    .replace('class="card fav ', `style="grid-row: 1 / span 2" class="card fav solo ${g.state === 'pre' ? 'pre ' : ''}`);
-  const cd = g.state === 'pre' && !g.tbd && !/POSTPONED|CANCELED|DELAYED|SUSPENDED/.test(g.statusName)
-    ? `<div class="solocd"><small>${esc(START_WORD[SPORTS[g.sport].kind] || 'Starts in')}</small><div class="cdtime" data-cd="${g.date.getTime()}">${countdownText(g.date)}</div></div>` : '';
-  const end = html.lastIndexOf('</div>');
-  // day on one line, time on the next (it's too wide for one line in this column)
-  return (html.slice(0, end) + cd + html.slice(end)).replace(/(<div class="bigwhen"><b>[^<]*?) · /, '$1<br>');
+  const off = /POSTPONED|CANCELED|DELAYED|SUSPENDED/.test(g.statusName);
+  if (g.state !== 'pre') return favCardHTML({ game: g, detail: null, names: [] }, '', false)
+    .replace('class="card fav ', 'class="card fav solo ').replace('style="', 'style="grid-row: 1 / span 2;');
+  const me = favTeamOf(g), opp = g.teams.find(t => t !== me) || homeOf(g);
+  const row = t => `<div class="srow" style="--tc:${dotColor(t)}">${logoHTML(t)}<div><small>${t.rank ? `#${t.rank} · ` : ''}${esc(t.record)}</small><b>${esc(t.name)}</b></div></div>`;
+  const when = whenText(g, true), [day, time] = when.includes(' · ') ? when.split(' · ') : ['', when];
+  const where = whereText(g);
+  return `<div class="card fav solo pre" data-game="${esc(g.id)}" style="grid-row: 1 / span 2;${teamVars(g)}">
+    <div class="top"><span class="league">${SPORTS[g.sport].short}</span><span class="favtag">★ ${esc(me.abbr)}</span>
+      <span class="topright"><button class="spotmini" data-spot="${esc(g.id)}" aria-label="Spotlight">⛶</button></span></div>
+    ${where ? `<div class="where">${esc(where)}${g.neutral ? ' (neutral site)' : ''}</div>` : ''}
+    <div class="steams">${row(me)}<div class="svs"><span>${g.neutral || me.home ? 'vs' : 'at'}</span></div>${row(opp)}</div>
+    <div class="swhen">${off ? `<b>${esc(g.detail)}</b>` : `<small>${esc(day)}</small><b>${esc(g.tbd ? 'Time TBD' : time).replace(/ (AM|PM)/, '&nbsp;<i>$1</i>')}</b>`}
+      ${g.tv ? `<span>on <em class="tvpill">${esc(g.tv)}</em></span>` : '<span>TV not announced yet</span>'}</div>
+    ${!off && !g.tbd ? `<div class="scd">${icon('clock')}<span>${esc(START_WORD[SPORTS[g.sport].kind] || 'Starts in')}</span><b class="cdtime" data-cd="${g.date.getTime()}" data-cdfmt="inline">${countdownInline(g.date)}</b></div>` : ''}
+  </div>`;
+}
+// \"19:05:16\" inside the last day, otherwise \"2 days 4 hrs\"
+function countdownInline(date) {
+  let left = Math.floor((date - Date.now()) / 1000);
+  if (left <= 0) return 'Starting soon';
+  const d = Math.floor(left / 86400); left -= d * 86400;
+  const h = Math.floor(left / 3600); left -= h * 3600;
+  const m = Math.floor(left / 60), sec = left - m * 60, p = n => String(n).padStart(2, '0');
+  return d ? `${d} day${d === 1 ? '' : 's'} ${h} hr${h === 1 ? '' : 's'}` : `${h}:${p(m)}:${p(sec)}`;
 }
 // "2 DAYS 4 HOURS"; inside the last day, hours, minutes and seconds ticking down
 function countdownText(date) {
@@ -1837,7 +2032,10 @@ function renderFavs() {
     : shown.length === 1 ? soloPinHTML(shown[0]) : shown.map(cardHTML).join('');
 }
 
+function hideSplash() { const sp = $('#splash'); if (sp && !sp.classList.contains('gone')) { sp.classList.add('gone'); setTimeout(() => sp.remove(), 900); } }
+setTimeout(hideSplash, 12e3);
 function render() {
+  if (lastUpdate || lastError) hideSplash();
   const board = $('#board');
   board.classList.toggle('f1', favSlots() === 1);
   board.classList.toggle('f2', favSlots() === 2);
@@ -1865,8 +2063,7 @@ function render() {
 // ⏸ stops the board from sliding (▶ starts it again); same setting as Settings → Auto-slide
 function renderPause() {
   const b = $('#pauseBtn'), on = settings.autoSlide;
-  b.innerHTML = on ? '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor"><rect x="5" y="4" width="5" height="16" rx="1.2"/><rect x="14" y="4" width="5" height="16" rx="1.2"/></svg>'
-                   : '<svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor"><path d="M7 4.5v15a1 1 0 0 0 1.5.87l12-7.5a1 1 0 0 0 0-1.74l-12-7.5A1 1 0 0 0 7 4.5z"/></svg>';
+  b.innerHTML = icon(on ? 'pause' : 'play');
   b.classList.toggle('paused', !on);
   b.setAttribute('aria-label', on ? 'Pause sliding' : 'Start sliding');
 }
@@ -1877,7 +2074,7 @@ $('#pauseBtn').addEventListener('click', () => {
 function renderHeader() {
   renderPause();
   $('#leagueBar').innerHTML = Object.entries(SPORTS).map(([k, sp]) =>
-    `<button class="pill ${settings.sports[k].on ? 'on' : ''}" data-league="${k}"><span class="ico">${sp.icon}</span>${sp.short}</button>`).join('');
+    `<button class="pill ${settings.sports[k].on ? 'on' : ''}" data-league="${k}">${sp.short}</button>`).join('');
 }
 
 /* ---------- automatic sliding ---------- */
@@ -2098,11 +2295,11 @@ function pregameHTML(g, d) {
     const f = d?.last5?.find(x => x.id === t.id);
     if (!f?.games.length) return `<div class="pgform"><h4>${esc(t.name)} · last games</h4><div class="loading">${d ? 'No games yet this season.' : 'Loading…'}</div></div>`;
     const w = f.games.filter(x => x.res === 'W').length, l = f.games.filter(x => x.res === 'L').length;
-    return `<div class="pgform"><h4>${logoHTML(t)}<span>${esc(t.name)}</span><em>Last ${f.games.length} · ${w}–${l}</em></h4>
+    return `<div class="pgform" style="--tc:${dotColor(t)}"><h4><span>Last ${f.games.length} · ${w}–${l}</span><em>${esc(t.name)}</em></h4>
       ${f.games.map(x => `<div class="pgrow"><span class="dt">${esc(shortDate(x.date))}</span>
         <i class="res ${x.res === 'W' ? 'w' : x.res === 'L' ? 'l' : ''}">${esc(x.res || '–')}</i>
         <span class="sc">${esc(x.us)}–${esc(x.them)}</span>
-        <span class="op"><small>${x.atVs === '@' ? 'at' : 'vs'}</small>${x.oppLogo ? `<img src="${esc(logoSrc(x.oppLogo))}" alt="" onerror="${LOGO_FALLBACK}">` : ''}${esc(x.opp)}</span></div>`).join('')}</div>`;
+        <span class="op"><small>${x.atVs === '@' ? 'at' : 'vs'}</small>${x.oppLogo ? `<img src="${esc(logoSrc(x.oppLogo))}" alt="" onerror="${LOGO_FALLBACK}">` : ''}${esc(teamsSeen[g.sport]?.[x.oppId]?.loc || x.opp)}</span></div>`).join('')}</div>`;
   };
   const lines = [];
   const st = g.teams.map(t => { const e = d?.standings?.find(x => x.id === t.id); return e ? `${esc(t.abbr)} ${ordinal(e.place)} in ${esc(e.conf)}${e.rec ? ` (${esc(e.rec)})` : ''}` : ''; }).filter(Boolean);
@@ -2207,7 +2404,7 @@ function detailHTML(g, d, spot) {
       <div class="dbtns">${viewPick}
         <button class="dbtn spot" id="spotBtn">${spot ? '⤡ Exit spotlight' : '⛶ Spotlight'}</button>
         <button class="dbtn" id="closeDetail">✕ Close</button></div></div>
-    <div class="matchup">${side(awayOf(g))}${mid}${side(homeOf(g))}</div>
+    <div class="matchup" style="${teamVars(g)}">${side(awayOf(g))}${mid}${side(homeOf(g))}</div>
     ${box}${body}`;
 }
 
@@ -2222,10 +2419,12 @@ async function openDetail(g, preloaded) {
 function paintDetail(g) {
   const spot = $('#detail').classList.contains('spot');
   $('#dbox').innerHTML = detailHTML(detailData?.fresh || g, detailData, spot);
+  $('#dbox').classList.toggle('pre', (detailData?.fresh || g).state === 'pre');
 }
 async function updateDetail(g) {
   const cur = detailData?.fresh || g;
   const needMeeting = cur.state === 'pre' && $('#detail').classList.contains('spot') && detailData?.meeting === undefined;
+  if (needMeeting) loadDirectory(cur.sport).catch(() => {});      // full school names for the last-5 lists
   const [d, meeting] = await Promise.all([fetchDetail(cur), needMeeting ? lastMeeting(cur) : Promise.resolve(detailData?.meeting)]);
   if (detailGame !== g) return;               // closed or switched meanwhile
   if (d) { if (meeting !== undefined) d.meeting = meeting; detailData = d; }
@@ -3099,9 +3298,11 @@ function idleCountHTML() {
   const parts = [...(d ? [unit(d, d === 1 ? 'DAY' : 'DAYS')] : []), unit(pad(h), 'HOURS'), unit(pad(m), 'MINUTES'), unit(pad(sec), 'SECONDS')];
   return `<div class="icard count"><h4>${START_WORD[SPORTS[g.sport].kind] || 'Starts in'}</h4><div class="icount">${parts.join(sep)}</div></div>`;
 }
+const SEASON_ART = m => m <= 1 || m === 11 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'fall';
 function paintIdle() {
   if (!idle.open) return;
   const n = new Date();
+  $('#idle').dataset.season = SEASON_ART(n.getMonth());
   $('#idleClock').textContent = n.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/\s?[AP]M$/i, '');
   $('#idleDate').textContent = n.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
   $('#idleWx').innerHTML = weatherHTML();
@@ -3272,14 +3473,15 @@ function tick() {
   // countdowns: every second inside the last day, otherwise once a minute
   document.querySelectorAll('.cdtime[data-cd]').forEach(el => {
     const at = +el.dataset.cd;
-    if (at - n < 864e5 + 60e3 || n.getSeconds() === 0) el.innerHTML = countdownText(new Date(at));
+    if (at - n < 864e5 + 60e3 || n.getSeconds() === 0) el.innerHTML = el.dataset.cdfmt === 'inline' ? countdownInline(new Date(at)) : countdownText(new Date(at));
   });
-    $('#clock').textContent = n.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+    $('#clock').innerHTML = n.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/ (AM|PM)$/, '<small>$1</small>');
   $('#date').textContent = n.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   if (n.getSeconds() === 0) applyTheme();
   nightlyReload(n);
 }
 applyTheme();
+paintIcons();
 document.documentElement.dataset.text = settings.textSize;
 tick(); setInterval(tick, 1000);
 if (load('ss.reopenIdle', false)) { save('ss.reopenIdle', false); setTimeout(openIdle, 1500); }

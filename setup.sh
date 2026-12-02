@@ -34,6 +34,7 @@ fi
 mkdir -p "$DEST"
 cp "$SRC/index.html" "$SRC/server.py" "$DEST/"
 [ -f "$SRC/version.json" ] && cp "$SRC/version.json" "$DEST/"
+[ -d "$SRC/assets" ] && mkdir -p "$DEST/assets" && cp "$SRC"/assets/* "$DEST/assets/"
 echo "App copied to $DEST"
 
 # 2. Launcher: starts the helper, waits for it, then opens the browser full screen

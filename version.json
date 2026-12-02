@@ -1,4 +1,6 @@
 {
-  "version": "2026.12.01-i",
-  "notes": "Cleaner last-five-games lists in Spotlight: date, result, score and opponent with logo, in a box for each team."
+  "version": "2026.12.02-redesign",
+  "notes": "New look: green header, TV-style live scores, team colors, new fonts, background artwork, seasonal idle pictures and a startup screen.",
+  "assets": ["b-400.woff", "b-500.woff", "b-600.woff", "b-700.woff", "bc-600.woff", "bc-700.woff",
+             "bg-green.webp", "splash.webp", "idle-winter.webp", "idle-spring.webp", "idle-summer.webp", "idle-fall.webp", "app-icon.png", "fonts-ofl.txt"]
 }

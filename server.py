@@ -17,6 +17,7 @@ Python 3 standard library only — nothing to install.
 """
 import glob
 import json
+import re
 import os
 import subprocess
 import shutil
@@ -203,6 +204,35 @@ def brightness_set(pct):
     return {'ok': True, 'value': pct}
 
 
+# ======================= artwork and fonts (assets/) =======================
+ASSETS = os.path.join(HERE, 'assets')
+ASSET_NAME = re.compile(r'^[a-z0-9][a-z0-9-]*\.(webp|png|woff|txt)$')
+ASSET_TYPES = {'webp': 'image/webp', 'png': 'image/png', 'woff': 'font/woff', 'txt': 'text/plain; charset=utf-8'}
+ASSET_MAGIC = {'webp': b'RIFF', 'png': b'\x89PNG', 'woff': b'wOFF'}
+
+
+def asset_ok(name, data):
+    ext = name.rsplit('.', 1)[-1]
+    return len(data) > 64 and data.startswith(ASSET_MAGIC.get(ext, b''))
+
+
+def get_asset(name):
+    """The asset's bytes; one missing on the Pi (say, just after an update) is fetched once from the repository."""
+    path = os.path.join(ASSETS, name)
+    if os.path.exists(path):
+        with open(path, 'rb') as f:
+            return f.read()
+    try:
+        data = web_get(f'https://raw.githubusercontent.com/{REPO}/main/assets/{name}')
+    except Exception:
+        return None
+    if not asset_ok(name, data):
+        return None
+    os.makedirs(ASSETS, exist_ok=True)
+    write_atomic(path, data)
+    return data
+
+
 # ======================= app updates =======================
 # New versions are published to a GitHub repository. The screen checks it, downloads the files from one exact
 # commit, makes sure they're complete, keeps the current version as a backup, swaps them in and restarts.
@@ -289,11 +319,24 @@ def update_apply():
     problem = valid_files(files)
     if problem:
         return {'ok': False, 'error': problem + ' Nothing was changed.'}
+    assets = {}
+    try:
+        for name in json.loads(files['version.json']).get('assets', []):
+            if ASSET_NAME.match(name):
+                data = web_get(f'https://raw.githubusercontent.com/{REPO}/{sha}/assets/{name}')
+                if not asset_ok(name, data):
+                    return {'ok': False, 'error': 'Some of the new pictures didn’t download properly. Nothing was changed.'}
+                assets[name] = data
+    except Exception:
+        return {'ok': False, 'error': 'Couldn’t download the new pictures. Check the internet connection and try again.'}
     os.makedirs(BACKUP, exist_ok=True)
     for n in UPDATE_FILES:
         src = os.path.join(HERE, n)
         if os.path.exists(src):
             shutil.copy2(src, os.path.join(BACKUP, n))
+    os.makedirs(ASSETS, exist_ok=True)
+    for name, data in assets.items():
+        write_atomic(os.path.join(ASSETS, name), data)
     for n in UPDATE_FILES:
         write_atomic(os.path.join(HERE, n), files[n])
     restart_soon()
@@ -338,6 +381,8 @@ class Handler(BaseHTTPRequestHandler):
         path = self.path.split('?')[0]
         if path in ('/', '/index.html'):
             return self.serve_app()
+        if path.startswith('/assets/'):
+            return self.serve_asset(path[len('/assets/'):])
         for prefix, base in ESPN.items():
             if self.path.startswith(prefix):
                 return self.proxy(base + self.path[len(prefix):])
@@ -386,6 +431,17 @@ class Handler(BaseHTTPRequestHandler):
         if action == 'forget':
             return self.send_json(wifi_forget(ssid))
         self.send_error(404)
+
+    def serve_asset(self, name):
+        data = get_asset(name) if ASSET_NAME.match(name) else None
+        if data is None:
+            return self.send_error(404)
+        self.send_response(200)
+        self.send_header('Content-Type', ASSET_TYPES[name.rsplit('.', 1)[-1]])
+        self.send_header('Cache-Control', 'max-age=86400')
+        self.send_header('Content-Length', str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
 
     def serve_app(self):
         with open(APP_FILE, 'rb') as f:

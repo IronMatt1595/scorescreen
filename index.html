@@ -1692,6 +1692,8 @@ function trackLayout() {
   const C = cols(), top = expanded.rowIdx;
   const ids = new Set(allGames.map(g => g.id));
   const isFav = id => !!mineLabel(gameIndex.get(id) || { teams: [] });
+  // games that should stay on screen if at all possible: her teams, and anything being played right now
+  const keep = id => isFav(id) || gameIndex.get(id)?.state === 'in';
   const spot = new Map(), taken = new Set(), key = (r, c) => r + ',' + c;
   const put = (id, r, c, h = 1) => { spot.set(id, [r, c, h]); for (let i = 0; i < h; i++) taken.add(key(r + i, c)); };
   if (!expanded.pinned && ids.has(expanded.id)) put(expanded.id, expanded.row, expanded.col, 2);
@@ -1702,24 +1704,27 @@ function trackLayout() {
   const shiftRight = (R, from) => {                                // covered goes in at `from`, the rest of the row moves right
     const seq = [covered, ...inRow(R).filter(x => x.c >= from).map(x => x.id)];
     seq.forEach((id, i) => placed.set(id, from + i < C ? [R, from + i] : null));
-    return seq.length - 1 + from < C || !isFav(seq[seq.length - 1]);
+    return seq.length - 1 + from < C || !keep(seq[seq.length - 1]);
   };
   const shiftLeft = (R, to) => {                                   // covered goes in at `to`, the games to its left move left
     const seq = [...inRow(R).filter(x => x.c <= to).map(x => x.id), covered];
     const first = to - seq.length + 1;
     seq.forEach((id, i) => placed.set(id, first + i >= 0 ? [R, first + i] : null));
-    return first >= 0 || !isFav(seq[0]);
+    return first >= 0 || !keep(seq[0]);
   };
   if (covered) {
     let ok;
     if (expanded.pinned) ok = shiftRight(top + (expanded.coverIdx || 0), 0);
     else if (expanded.col < C - 1) ok = shiftRight(expanded.coverRow, expanded.col + 1);
     else ok = shiftLeft(expanded.coverRow, expanded.col - 1);
-    if (!ok) {                                                     // never push one of her games off: undo, use the last spot
+    if (!ok) {                                                     // the shift would push a live game or one of hers off: undo
       stay.forEach(x => placed.set(x.id, [x.r, x.c]));
-      const out = [...stay].reverse().find(x => !isFav(x.id));
-      placed.set(covered, out ? [out.r, out.c] : null);
-      if (out) placed.set(out.id, null);
+      if (!keep(covered)) placed.set(covered, null);               // the covered game is the one to leave the screen
+      else {                                                       // or the last game on screen that isn't live or hers makes room
+        const out = [...stay].reverse().find(x => !keep(x.id)) || [...stay].reverse().find(x => !isFav(x.id));
+        placed.set(covered, out ? [out.r, out.c] : null);
+        if (out) placed.set(out.id, null);
+      }
     }
   }
   for (const [id, p] of placed) if (p) put(id, ...p);

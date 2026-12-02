@@ -549,6 +549,26 @@
   #detail.spot .boxrow .lines { font-size: 3vh; }
   #detail.spot .dbox .plays { font-size: 2.5vh; }
   #detail.spot .dbox .ddline { font-size: 3vh; }
+  /* Spotlight before the game */
+  .gcbig.pregame { justify-content: space-evenly; gap: 2vh; }
+  .pgcd { text-align: center; flex: none; }
+  .pgcd > small { display: block; font-size: 2.2vh; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--fav-edge); margin-bottom: 1vh; }
+  [data-theme="dark"] .pgcd > small { color: #7fd1ae; }
+  .pgcd .cdtime { gap: 4vw; }
+  .pgcd .cdu b { font-size: 11vh; }
+  .pgcd .cdu small { font-size: 2vh; }
+  .pgcols { display: grid; grid-template-columns: 1fr 1fr; gap: 4vw; flex: none; }
+  .pgform h4 { font-size: 2vh; color: var(--muted); text-transform: uppercase; letter-spacing: .08em; margin-bottom: 1vh; font-weight: 800; }
+  .wl { display: flex; gap: .6vw; margin-bottom: 1.2vh; }
+  .wl i { font-style: normal; width: 4.6vh; height: 4.6vh; border-radius: 1vh; display: flex; align-items: center; justify-content: center;
+    font-size: 2.4vh; font-weight: 900; background: var(--faint); color: var(--muted); }
+  .wl i.w { background: rgba(63, 185, 80, .22); color: var(--win); }
+  .wl i.l { background: rgba(255, 77, 79, .18); color: var(--live); }
+  .pgrow { display: grid; grid-template-columns: 2.4vh 5.6em 1fr auto; gap: 1vw; font-size: 2.3vh; line-height: 1.55; font-variant-numeric: tabular-nums; }
+  .pgrow b.W { color: var(--win); } .pgrow b.L { color: var(--live); }
+  .pgrow .op { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pgrow .dt { color: var(--muted); }
+  .pglines { text-align: center; font-size: 2.3vh; color: var(--muted); line-height: 1.7; flex: none; }
 </style>
 </head>
 <body>
@@ -977,11 +997,41 @@ async function fetchDetail(game) {
         text: p.text, clock: p.clock?.displayValue || '', period: p.period?.number, team: String(p.team?.id || ''),
         away: p.awayScore, home: p.homeScore, score: !!p.scoringPlay, pts: p.scoreValue || 0,
       })),
+      // before the game: each team's last five results, where they sit in their conference, and (football) the weather
+      last5: (s.lastFiveGames || []).map(t => ({ id: String(t.team?.id), games: (t.events || []).slice(-5).reverse().map(e => {
+        const home = String(e.homeTeamId) === String(t.team?.id);
+        return { res: e.gameResult || '', us: home ? e.homeTeamScore : e.awayTeamScore, them: home ? e.awayTeamScore : e.homeTeamScore,
+          atVs: e.atVs || 'vs', opp: e.opponent?.abbreviation || '', oppName: e.opponent?.displayName || '', date: e.gameDate };
+      }) })),
+      standings: (s.standings?.groups || []).flatMap(gr => {
+        const conf = (gr.header || '').replace(/^\d{4}-\d{2}\s+/, '').replace(/ Conference Standings$| Standings$/, '').replace(/ Conference$/, '');
+        return (gr.standings?.entries || []).map((e, i) => ({ id: String(e.id), place: i + 1, conf,
+          rec: e.stats?.find(x => x.type === 'vsconf' || x.name === 'vs. Conf.')?.displayValue || '' }));
+      }),
+      weather: s.gameInfo?.weather || null,
       stats: (s.boxscore?.teams || []).map(t => ({
         id: String(t.team?.id), abbr: t.team?.abbreviation,
         v: Object.fromEntries((t.statistics || []).filter(x => x.name).map(x => [x.name, x.displayValue])),
       })),
     };
+  } catch { return null; }
+}
+
+// The two teams' last meeting before this game: from one team's schedule this season, then last season.
+async function lastMeeting(g) {
+  const me = awayOf(g), opp = homeOf(g), base = `${SPORTS[g.sport].path}/teams/${me.id}/schedule`;
+  const find = j => (j?.events || []).map(e => normalize(e, g.sport)).filter(x => x && x.id !== g.id && x.state === 'post'
+    && x.teams.some(t => t.id === opp.id) && x.teams.some(t => t.id === me.id));
+  const pick = list => list.sort((a, b) => b.date - a.date)[0] || null;
+  try {
+    const cur = await getCached(base, 30 * 60e3);
+    let hit = pick([...find(cur), ...find(await getCached(base + '?seasontype=3', 12 * 3600e3).catch(() => null))]);
+    if (hit) return hit;
+    const year = cur?.season?.year || cur?.requestedSeason?.year;
+    if (!year) return null;
+    const [a, b] = await Promise.all([getCached(`${base}?season=${year - 1}`, 12 * 3600e3).catch(() => null),
+      getCached(`${base}?season=${year - 1}&seasontype=3`, 12 * 3600e3).catch(() => null)]);
+    return pick([...find(a), ...find(b)]);
   } catch { return null; }
 }
 
@@ -2033,7 +2083,42 @@ document.querySelectorAll('.obody').forEach(dragScroll);
 let detailGame = null;
 
 // Big gamecast for Spotlight's "Gamecast" view: just the play-by-play picture, as large as it fits
+const ordinal = n => n + (n % 100 >= 11 && n % 100 <= 13 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th');
+const shortDate = iso => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+// Spotlight before the game: big countdown, each team's last five games, then standings, last meeting and the arena
+function pregameHTML(g, d) {
+  const off = /POSTPONED|CANCELED|DELAYED|SUSPENDED/.test(g.statusName);
+  const cd = off ? `<div class="pgcd"><span class="cdsoon">${esc(g.detail)}</span></div>`
+    : g.tbd ? '<div class="pgcd"><small>Start time not announced yet</small></div>'
+    : `<div class="pgcd"><small>${esc(START_WORD[SPORTS[g.sport].kind] || 'Starts in')}</small><div class="cdtime" data-cd="${g.date.getTime()}">${countdownText(g.date)}</div></div>`;
+  const formCol = t => {
+    const f = d?.last5?.find(x => x.id === t.id);
+    if (!f?.games.length) return `<div class="pgform"><h4>${esc(t.name)} · last games</h4><div class="loading">${d ? 'No games yet this season.' : 'Loading…'}</div></div>`;
+    return `<div class="pgform"><h4>${esc(t.name)} · last ${f.games.length}</h4>
+      <div class="wl">${[...f.games].reverse().map(x => `<i class="${x.res === 'W' ? 'w' : x.res === 'L' ? 'l' : ''}">${esc(x.res || '–')}</i>`).join('')}</div>
+      ${f.games.map(x => `<div class="pgrow"><b class="${x.res === 'W' ? 'W' : x.res === 'L' ? 'L' : ''}">${esc(x.res)}</b><span class="sc">${esc(x.us)}–${esc(x.them)}</span>
+        <span class="op">${esc(x.atVs)} ${esc(x.opp)}</span><span class="dt">${esc(shortDate(x.date))}</span></div>`).join('')}</div>`;
+  };
+  const lines = [];
+  const st = g.teams.map(t => { const e = d?.standings?.find(x => x.id === t.id); return e ? `${esc(t.abbr)} ${ordinal(e.place)} in ${esc(e.conf)}${e.rec ? ` (${esc(e.rec)})` : ''}` : ''; }).filter(Boolean);
+  if (st.length) lines.push(`🏅 ${st.join(' · ')}`);
+  const m = d?.meeting;
+  if (m) {
+    const w = m.teams.find(t => t.winner), l = m.teams.find(t => t !== w), mh = homeOf(m);
+    const where = m.neutral ? (m.venue || 'neutral site') : 'at ' + (mh.name || mh.abbr);
+    lines.push(`🔁 Last meeting: ${w ? `${esc(w.name)} won ${esc(w.score)}–${esc(l.score)}` : `${esc(awayOf(m).score)}–${esc(homeOf(m).score)}`} · ${esc(m.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }))} · ${esc(where)}`);
+  } else if (d && d.meeting === null) lines.push('🔁 First meeting in at least two seasons');
+  const wx = d?.weather;
+  if (wx && wx.temperature != null) lines.push(`🌡️ Kickoff weather: ${esc(wx.temperature)}°${wx.displayValue ? ' · ' + esc(wx.displayValue) : ''}${wx.gust ? ` · gusts ${esc(wx.gust)} mph` : ''}`);
+  const where = [d?.venue || g.venue, d?.city || g.city].filter(Boolean).join(' · ');
+  if (where) lines.push(`📍 ${esc(where)}${g.neutral ? ' (neutral site)' : ''}`);
+  return `<div class="gcbig pregame">${cd}
+    <div class="pgcols">${formCol(awayOf(g))}${formCol(homeOf(g))}</div>
+    <div class="pglines">${lines.map(x => `<div>${x}</div>`).join('')}</div></div>`;
+}
+
 function gamecastBigHTML(g, d) {
+  if (g.state === 'pre') return pregameHTML(g, d);
   const kind = SPORTS[g.sport].kind, s = g.sit || {};
   const teamAbbr = id => g.teams.find(t => t.id === id)?.abbr || '';
   if (kind === 'football') {
@@ -2076,7 +2161,7 @@ function detailHTML(g, d, spot) {
     </div>`;
   };
   const midSpot = () => {
-    if (g.state === 'pre') return `<div class="mid"><b>${esc(whenText(g, true))}</b>${esc(g.tv ? 'on ' + g.tv : '')}</div>`;
+    if (g.state === 'pre') return `<div class="mid"><b>${esc(whenText(g, true)).replace(' · ', '<br>').replace(/ (AM|PM)/, '&nbsp;$1')}</b>${esc(g.tv ? 'on ' + g.tv : '')}</div>`;
     const clock = g.state === 'in' ? `<div class="midclock live">${esc(g.detail)}</div>` : `<div class="midclock">${esc(g.detail || 'Final')}</div>`;
     const dd = g.state === 'in' && g.sit?.dd ? `<div class="middd">${esc(g.sit.dd)}</div>${g.sit.redZone ? '<div class="redzone">RED ZONE</div>' : ''}` : '';
     return `<div class="mid">${clock}${dd}</div>`;
@@ -2134,9 +2219,11 @@ function paintDetail(g) {
   $('#dbox').innerHTML = detailHTML(detailData?.fresh || g, detailData, spot);
 }
 async function updateDetail(g) {
-  const d = await fetchDetail(detailData?.fresh || g);
+  const cur = detailData?.fresh || g;
+  const needMeeting = cur.state === 'pre' && $('#detail').classList.contains('spot') && detailData?.meeting === undefined;
+  const [d, meeting] = await Promise.all([fetchDetail(cur), needMeeting ? lastMeeting(cur) : Promise.resolve(detailData?.meeting)]);
   if (detailGame !== g) return;               // closed or switched meanwhile
-  if (d) detailData = d;
+  if (d) { if (meeting !== undefined) d.meeting = meeting; detailData = d; }
   paintDetail(g);
   clearTimeout(updateDetail.t);
   const live = (detailData?.fresh || g).state === 'in';

@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.02-f",
-  "notes": "Opening a game now keeps live and today's games on screen (yesterday's finals make room first). Tiles keep their team colors and size while games move. Opened finals show the date played. Light-look and small fixes.",
+  "version": "2026.12.02-g",
+  "notes": "Live games on a team's schedule show the score and clock cleanly. Opened and big live games show the score in the black TV-style box.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

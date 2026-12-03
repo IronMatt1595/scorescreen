@@ -636,7 +636,7 @@
   .rk { font-size: 2.2vh; color: var(--muted); font-weight: 600; }
   .name small { font-size: 1.8vh; font-weight: 500; }
   .score { font-family: var(--disp); font-weight: 700; font-size: 6.2vh; line-height: 1; font-variant-numeric: tabular-nums; }
-  .card.bug.live .score { background: #0a0e0f; border: .2vh solid rgba(255, 255, 255, .12); border-radius: 1.2vh; padding: .5vh .7vw .3vh; min-width: 2.3em; text-align: center; }
+  .card.bug.live .score, .card.fav.live .score { background: #0a0e0f; border: .2vh solid rgba(255, 255, 255, .12); border-radius: 1.2vh; padding: .5vh .7vw .3vh; min-width: 2.3em; text-align: center; }
   .card.bug .teams { gap: .9vh; }
   .livepill { margin-left: auto; display: inline-flex; align-items: center; gap: .45vw; padding: .45vh .8vw; border-radius: 2vh; font-size: 1.6vh; font-weight: 800; letter-spacing: .1em;
     background: rgba(255, 77, 79, .14); border: .2vh solid rgba(255, 77, 79, .5); color: #ff7c7e; flex: none; }
@@ -711,7 +711,7 @@
   #idle { color: #fff; --text: #f0f3f6; --muted: #a7b6b0; --live: #ff5a5f; --gold: #f2cc60; --fav-edge: #3fa37c; --card-edge: rgba(127, 209, 174, .25); }
   #idle .icard h4 { color: #7fd1ae; }
   /* the TV score box stays dark with white numbers in the light look too */
-  .card.bug.live .score { color: #fff; }
+  .card.bug.live .score, .card.fav.live .score { color: #fff; }
   #idle.night::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .45); pointer-events: none; }
   #idleClock { font-family: var(--disp); font-weight: 700; font-size: 30vh; }
   #idleDate { color: rgba(255, 255, 255, .92); }
@@ -2675,8 +2675,9 @@ function renderTeamSchedule(jump) {
   if (!data) { $('#schedLine').innerHTML = ''; $('#schedBody').innerHTML = '<div class="loading">Loading schedule…</div>'; return; }
   if (data.error) { $('#schedBody').innerHTML = '<div class="loading">Couldn’t load this schedule right now. Try again in a minute.</div>'; return; }
 
-  const games = [...data.games].sort((a, b) => a.date - b.date);
-  for (const g of games) gameIndex.set(g.id, g);
+  // a game being played: the scoreboard's copy has the score and clock (the team schedule's copy often doesn't)
+  const games = data.games.map(g => { const b = gameIndex.get(g.id); return b && b.state === 'in' && b !== g ? b : g; }).sort((a, b) => a.date - b.date);
+  for (const g of games) if (!gameIndex.has(g.id) || gameIndex.get(g.id).state !== 'in') gameIndex.set(g.id, g);
   const focus = games.find(g => g.state !== 'post');           // the live or next game
   const tm = data.team || {};
   const left = games.filter(g => g.state !== 'post').length;
@@ -2710,7 +2711,9 @@ function schedRowHTML(g, team, isFocus) {
     const extra = g.detail && g.detail !== 'Final' ? ` <small>(${esc(g.detail.replace('Final/', ''))})</small>` : '';
     time = `<div class="sc-time"><span class="${wl}">${wl}</span> ${esc(me.score)}–${esc(opp.score)}${extra}</div>`;
   } else if (g.state === 'in') {
-    time = `<div class="sc-time">${esc(me.score)}–${esc(opp.score)} · ${esc(g.detail)}</div>`;
+    const clock = esc((g.detail || '').replace(/^[\s\-–·]+/, ''));
+    const sc = me.score !== '' && opp.score !== '' && me.score != null && opp.score != null;
+    time = `<div class="sc-time">${sc ? `${esc(me.score)}–${esc(opp.score)} <small>${clock}</small>` : clock || 'In progress'}</div>`;
     badge = '<span class="badge live">LIVE</span>';
   } else {
     time = `<div class="sc-time">${esc(timeText(g))}</div>`;

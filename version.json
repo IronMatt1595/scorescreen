@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.02-g",
-  "notes": "Live games on a team's schedule show the score and clock cleanly. Opened and big live games show the score in the black TV-style box.",
+  "version": "2026.12.02-h",
+  "notes": "Smoother: only the games that changed are redrawn, tiles growing and shrinking no longer re-measure the whole screen every frame, and the shot chart no longer redraws constantly.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

@@ -1690,7 +1690,7 @@ function courtSVG(g, shots, styleName, opts = {}) {
       ? `<circle cx="${X}" cy="${Y}" r="${r}" fill="${c}" stroke="#fff" stroke-width="3.5" opacity="${op}"/>`
       : `<g opacity="${op}" stroke-linecap="round"><path d="M ${X - r * .75} ${Y - r * .75} L ${X + r * .75} ${Y + r * .75} M ${X + r * .75} ${Y - r * .75} L ${X - r * .75} ${Y + r * .75}" stroke="#fff" stroke-opacity=".85" stroke-width="11"/>
           <path d="M ${X - r * .75} ${Y - r * .75} L ${X + r * .75} ${Y + r * .75} M ${X + r * .75} ${Y - r * .75} L ${X - r * .75} ${Y + r * .75}" stroke="${c}" stroke-width="6"/></g>`;
-    if (i === n - 1 && g.state === 'in') o += `<circle cx="${X}" cy="${Y}" r="${r + 9}" fill="none" stroke="#f5c518" stroke-width="5"><animate attributeName="r" values="${r + 6};${r + 14};${r + 6}" dur="1.6s" repeatCount="indefinite"/></circle>`;
+    if (i === n - 1 && g.state === 'in') o += `<circle cx="${X}" cy="${Y}" r="${r + 9}" fill="none" stroke="#f5c518" stroke-width="5"/>`;   // a still ring: a pulsing one redraws the whole court 60 times a second
   });
   return `<svg class="fieldsvg courtsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(`${away.abbr} at ${home.abbr} shot chart, ${n} shots`)}">${o}</svg>`;
 }
@@ -2103,15 +2103,15 @@ function place(instant, extraPx = 0) {
 function renderFavs() {
   const list = favRotating(), n = list.length, mode = favMode();
   if (mode === 'pin' && expanded && list.some(g => g.id === expanded.id)) {      // a pinned game tapped open fills the column
-    $('#favWrap').innerHTML = expandedHTML(list.find(g => g.id === expanded.id), 'grid-row: 1 / span 2');
+    setHTML($('#favWrap'), expandedHTML(list.find(g => g.id === expanded.id), 'grid-row: 1 / span 2'));
     return;
   }
   const slots = mode === 'big' ? favSlots() : Math.min(2, n);
   const shown = [];
   for (let i = 0; i < slots; i++) shown.push(list[(favOffset + i) % n]);
-  $('#favWrap').innerHTML = mode === 'big'
+  setHTML($('#favWrap'), mode === 'big'
     ? shown.map((f, i) => favCardHTML(f, n > 2 ? `${(favOffset + i) % n + 1}/${n}` : '')).join('')
-    : shown.length === 1 ? soloPinHTML(shown[0]) : shown.map(cardHTML).join('');
+    : shown.length === 1 ? soloPinHTML(shown[0]) : shown.map(cardHTML).join(''));
 }
 
 function fitFills() {
@@ -2127,6 +2127,24 @@ function fitFills() {
 }
 function hideSplash() { const sp = $('#splash'); if (sp && !sp.classList.contains('gone')) { sp.classList.add('gone'); setTimeout(() => sp.remove(), 900); } }
 setTimeout(hideSplash, 12e3);
+// Only touch what changed: rebuilding every tile (and reloading every logo) each refresh makes the Pi stutter.
+function setHTML(el, h) { if (el._html !== h) { el.innerHTML = h; el._html = h; } }
+function patchTrack(tiles) {
+  const tr = $('#track'), kids = [...tr.children].filter(e => e.dataset.game), old = tr._tiles;
+  const same = old && old.length === tiles.length && kids.length === tiles.length
+    && tiles.every((h, i) => kids[i].dataset.game === (h.match(/data-game="([^"]*)"/) || [])[1]);
+  if (!same) { tr.innerHTML = tiles.join(''); }
+  else {
+    const styleOf = h => (h.match(/^<div[^>]*?style="([^"]*)"/) || [])[1] ?? null;
+    const rest = h => h.replace(/^(<div[^>]*?)style="[^"]*"/, '$1');
+    tiles.forEach((h, i) => {
+      if (old[i] === h) return;
+      if (rest(old[i]) === rest(h)) kids[i].setAttribute('style', styleOf(h) || '');    // only its spot moved
+      else kids[i].outerHTML = h;
+    });
+  }
+  tr._tiles = tiles; tr._html = null;
+}
 function render() {
   if (lastUpdate || lastError) hideSplash();
   const board = $('#board');
@@ -2137,16 +2155,17 @@ function render() {
   buildBoard();
   renderFavs();
   const lay = trackLayout();
-  $('#track').innerHTML = allGames.length ? allGames.map(g => {
-      const p = lay?.get(g.id);
-      if (expanded?.id === g.id && !expanded.pinned) return expandedHTML(g, p ? cellStyle(p) : '');
-      return p ? cardHTML(g).replace('style="', `style="${cellStyle(p)};`) : cardHTML(g);
-    }).join('') :
+  const tiles = allGames.map(g => {
+    const p = lay?.get(g.id);
+    if (expanded?.id === g.id && !expanded.pinned) return expandedHTML(g, p ? cellStyle(p) : '');
+    return p ? cardHTML(g).replace('style="', `style="${cellStyle(p)};`) : cardHTML(g);
+  });
+  if (tiles.length) patchTrack(tiles); else setHTML($('#track'),
     `<div class="empty" style="grid-row: span ${VISIBLE_ROWS}"><div style="font-size:7vh">🏀 🏈 ⚾</div>
       ${!lastUpdate && !lastError ? 'Loading scores…'
         : settings.showNext ? 'No games coming up for the leagues you picked.'
         : 'No more games today for the leagues you picked.<small>Tap “＋ Upcoming” to see what’s coming up.</small>'}
-      ${lastError ? '<small>Having trouble reaching the score service — will keep trying.</small>' : ''}</div>`;
+      ${lastError ? '<small>Having trouble reaching the score service — will keep trying.</small>' : ''}</div>`);
   layout();
   if (rowIdx > maxIdx()) rowIdx = 0;
   place(true);
@@ -2157,7 +2176,7 @@ function render() {
 // ⏸ stops the board from sliding (▶ starts it again); same setting as Settings → Auto-slide
 function renderPause() {
   const b = $('#pauseBtn'), on = settings.autoSlide;
-  b.innerHTML = icon(on ? 'pause' : 'play');
+  setHTML(b, icon(on ? 'pause' : 'play'));
   b.classList.toggle('paused', !on);
   b.setAttribute('aria-label', on ? 'Pause sliding' : 'Start sliding');
 }
@@ -2167,8 +2186,8 @@ $('#pauseBtn').addEventListener('click', () => {
 });
 function renderHeader() {
   renderPause();
-  $('#leagueBar').innerHTML = Object.entries(SPORTS).map(([k, sp]) =>
-    `<button class="pill ${settings.sports[k].on ? 'on' : ''}" data-league="${k}">${sp.short}</button>`).join('');
+  setHTML($('#leagueBar'), Object.entries(SPORTS).map(([k, sp]) =>
+    `<button class="pill ${settings.sports[k].on ? 'on' : ''}" data-league="${k}">${sp.short}</button>`).join(''));
 }
 
 /* ---------- automatic sliding ---------- */
@@ -2246,8 +2265,9 @@ function glide(change) {
   const onScreen = r => r && r.bottom > scR.top + 2 && r.top < scR.bottom - 2;
   const side = r => (r.left + r.right) / 2 > (scR.left + scR.right) / 2 ? 1 : -1;     // which edge is closer
   // copies of the tiles that are about to leave the screen, to slide out
-  const leaving = [];
+  const leaving = [], before = new Map();
   document.querySelectorAll('#track .card[data-game]').forEach(el => leaving.push({ id: el.dataset.game, html: el.outerHTML, r: first.get(el.dataset.game) }));
+  document.querySelectorAll('#board .card[data-game]').forEach(el => before.set(el.dataset.game, el.outerHTML));
   change();
   const ease = 'cubic-bezier(.45, .05, .25, 1)';
   const nowIn = new Map();
@@ -2276,10 +2296,30 @@ function glide(change) {
     const dx = f.left - l.left, dy = f.top - l.top;
     const resized = Math.abs(f.height - l.height) > 2 || Math.abs(f.width - l.width) > 2;
     if (!resized && Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
-    const from = { transform: `translate(${dx}px, ${dy}px)` }, to = { transform: 'none' };
-    if (resized) { Object.assign(from, { height: f.height + 'px', width: f.width + 'px' }); Object.assign(to, { height: l.height + 'px', width: l.width + 'px' }); }
-    el.style.zIndex = resized ? 2 : 1;
-    el.animate([from, to], { duration: 550, easing: ease }).onfinish = () => { el.style.zIndex = ''; };
+    if (!resized) {                                             // just moving: a slide the graphics chip does by itself
+      el.style.zIndex = 1;
+      el.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: 550, easing: ease }).onfinish = () => { el.style.zIndex = ''; };
+      return;
+    }
+    // Changing size: instead of re-laying out the tile every frame (slow on the Pi), show it at its final size and
+    // uncover it from its old outline. A tile getting smaller is covered by a copy of its old self that closes down.
+    const inset = (a, b) => `inset(${a.top - b.top}px ${b.right - a.right}px ${b.bottom - a.bottom}px ${a.left - b.left}px round 2vh)`;
+    const full = 'inset(0px 0px 0px 0px round 2vh)';
+    if (l.height >= f.height - 2 && l.width >= f.width - 2) {
+      el.style.zIndex = 2;
+      el.animate([{ clipPath: inset(f, l) }, { clipPath: full }], { duration: 550, easing: ease }).onfinish = () => { el.style.zIndex = ''; };
+      return;
+    }
+    const html = before.get(id);
+    if (!html) return;
+    const box = document.createElement('div'); box.innerHTML = html;
+    const g = box.firstElementChild; g.removeAttribute('data-game');
+    const inTrack = !!el.closest('#track'), host = inTrack ? tr : document.body, hr = inTrack ? trR : { left: 0, top: 0 };
+    Object.assign(g.style, { position: inTrack ? 'absolute' : 'fixed', left: (f.left - hr.left) + 'px', top: (f.top - hr.top) + 'px', width: f.width + 'px', height: f.height + 'px',
+      margin: 0, zIndex: 3, pointerEvents: 'none', gridRow: '', gridColumn: '', boxSizing: 'border-box' });
+    host.appendChild(g);
+    el.style.opacity = 0;
+    g.animate([{ clipPath: full }, { clipPath: inset(l, f) }], { duration: 550, easing: ease }).onfinish = () => { g.remove(); el.style.opacity = ''; };
   });
 }
 

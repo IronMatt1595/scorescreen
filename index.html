@@ -1330,7 +1330,8 @@ async function refresh() {
     // (its final for 24 hours after the game, else its next game) that stays put on the left.
     const liveMap = new Map(), primaries = [], extras = [], upcomingAll = [];
     for (const r of favResults.filter(Boolean)) {
-      const sorted = [...r.games].sort((a, b) => a.date - b.date);
+      // the scoreboard's copy wins: ESPN's team schedule can still say "not started" for a while after tip-off
+      const sorted = r.games.map(fromBoard).sort((a, b) => a.date - b.date);
       for (const g of sorted) if (g.state === 'in' || (g.state === 'pre' && g.date > now - 3 * 3600e3)) upcomingAll.push(fromBoard(g));
       const live = sorted.filter(g => g.state === 'in');
       for (const g of live) {
@@ -1343,6 +1344,14 @@ async function refresh() {
       const after = sorted.find(g => g.state === 'pre' && g.date > now - 3 * 3600e3 && g.id !== pick?.id);
       if (after) extras.push(fromBoard(after));
     }
+    // a game of hers past its start time that the scoreboard doesn't carry: ask the game itself whether it's on
+    await Promise.all(primaries.filter(g => g.state === 'pre' && g.date <= now).map(async g => {
+      const d = await fetchDetail(g);
+      if (d?.fresh?.state !== 'in' || liveMap.has(g.id)) return;
+      const fav = settings.favorites.find(f => f.sport === g.sport && g.teams.some(t => t.id === String(f.id)));
+      liveMap.set(g.id, { fav, game: d.fresh, names: [fav?.name || ''] });
+      primaries.splice(primaries.indexOf(g), 1);
+    }));
     const favList = [...liveMap.values()];
     await Promise.all(favList.map(async f => {
       f.detail = await fetchDetail(f.game);
@@ -2324,21 +2333,11 @@ function glide(change) {
 }
 
 // Tap a game: it grows into a tall box in place; tap again to shrink it. ⛶ opens Spotlight.
-// Her live game (already tall) shrinks to a square on a tap and grows back by itself after a couple of minutes.
+// Her live game always stays full size; a tap on it does nothing (the ⛶ button opens Spotlight).
 function tileTap(id, target) {
   if (target?.closest('[data-spot]')) return openSpotlight(id);
   if (soloPin(id)) return;
-  if (favs.some(f => f.game.id === id)) {
-    glide(() => {
-      if (collapsedLive.has(id)) { clearTimeout(collapsedLive.get(id)); collapsedLive.delete(id); }
-      else {
-        collapsedLive.set(id, setTimeout(() => { collapsedLive.delete(id); glide(render); }, REGROW_MINUTES * 60e3));
-        if (expanded?.id === id) expanded = null;
-      }
-      render();
-    });
-    return;
-  }
+  if (favs.some(f => f.game.id === id)) return;              // her live game always stays full size (⛶ opens Spotlight)
   toggleExpand(id);
 }
 function closeExpanded() { glide(() => { expanded = null; render(); }); schedule(); }

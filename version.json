@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.02-i",
-  "notes": "Tapping her live game now shrinks it to a regular tile in the grid (tap it again to make it big). Fixed scores overlapping the top of the box.",
+  "version": "2026.12.02-j",
+  "notes": "Her live game always shows in the full-size box with the gamecast, even when ESPN's team schedule is slow to update. Tapping it no longer shrinks it.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.02-h",
-  "notes": "Smoother: only the games that changed are redrawn, tiles growing and shrinking no longer re-measure the whole screen every frame, and the shot chart no longer redraws constantly.",
+  "version": "2026.12.02-i",
+  "notes": "Tapping her live game now shrinks it to a regular tile in the grid (tap it again to make it big). Fixed scores overlapping the top of the box.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

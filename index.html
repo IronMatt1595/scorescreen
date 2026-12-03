@@ -64,7 +64,7 @@
   #board.f2 #scroller { flex: 2 1 0; }
   /* favorite tiles before the game: one normal tile column, two rows, pinned on the left */
   /* her only team with a game, filling the left column: bigger, with the teams centered in the space */
-  .card.fav.solo .teams { flex: 1; gap: 3vh; }
+  .card.fav.solo .teams { flex: 1 0 auto; gap: 3vh; }   /* never squeezed: squeezed rows spill over the top line */
   .card.fav.solo .fill { flex: none; }
   .card.fav.solo .fill:empty { display: none; }
   .card.fav.solo.pre .name b { font-size: min(3.8vh, 8.5cqi); }
@@ -1989,7 +1989,7 @@ const soloPin = id => favMode() === 'pin' && pinList().length === 1 && pinList()
 // A live game she shrank by tapping counts as a normal tile until it grows back.
 const bigFavs = () => favs.filter(f => !collapsedLive.has(f.game.id));
 const shrunkLive = () => favs.filter(f => collapsedLive.has(f.game.id)).map(f => f.game);
-const pinList = () => [...shrunkLive(), ...pins];
+const pinList = () => pins;                // a live game she shrank goes into the grid as a normal tile, never the left column
 const favMode = () => bigFavs().length ? 'big' : pinList().length ? 'pin' : '';
 const favSlots = () => favMode() === 'big' ? Math.min(2, bigFavs().length) : 0;
 const favRotating = () => favMode() === 'big' ? bigFavs() : favMode() === 'pin' ? pinList() : [];
@@ -1998,7 +1998,7 @@ function cols() { return Math.max(1, (favMode() === 'pin' ? 3 : 4 - favSlots()) 
 function buildBoard() {
   // never show a game twice: anything in her column on the left stays out of the grid
   const mode = favMode(), inCol = new Set((mode === 'big' ? bigFavs().map(f => f.game) : mode === 'pin' ? pinList() : []).map(g => g.id));
-  allGames = [...(mode === 'big' ? pinList() : []), ...boardGames].filter((g, i, a) => !inCol.has(g.id) && a.findIndex(x => x.id === g.id) === i);
+  allGames = [...shrunkLive(), ...(mode === 'big' ? pinList() : []), ...boardGames].filter((g, i, a) => !inCol.has(g.id) && a.findIndex(x => x.id === g.id) === i);
   if (expanded?.pinned && !pinList().some(g => g.id === expanded.id)) expanded = null;   // her team was taken off My teams
   if (expanded?.pinned && favMode() === 'pin') allGames.push(...pinList().filter(g => g.id !== expanded.id && !allGames.includes(g)));
 }

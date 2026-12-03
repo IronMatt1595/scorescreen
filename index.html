@@ -714,7 +714,10 @@
   .card.bug.live .score, .card.fav.live .score { color: #fff; }
   /* in the tall box the score boxes stay snug so long names (Michigan State) keep to one line */
   .card.fav.live .score { min-width: 1.9em; padding: .3vh .5vw .1vh; }
-  #idle.night::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .45); pointer-events: none; }
+  /* overnight: on top of the dimmest backlight, the picture behind goes nearly black and the clock and cards are toned down */
+  #idle.night::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .85); pointer-events: none; z-index: 0; }
+  #idle.night > * { position: relative; z-index: 1; opacity: .7; }
+  #idle.night > .idleHint { position: absolute; opacity: .4; }
   #idleClock { font-family: var(--disp); font-weight: 700; font-size: 30vh; }
   #idleDate { color: rgba(255, 255, 255, .92); }
   #idleWx b, .icount .u b, .icount .sep { font-family: var(--disp); }
@@ -3476,7 +3479,7 @@ function inSleepWindow(n = new Date()) {
   if (!sl?.on || sl.start === sl.end) return false;
   return sl.start < sl.end ? m >= sl.start && m < sl.end : m >= sl.start || m < sl.end;
 }
-const NIGHT_BRIGHTNESS = 10;                  // lowest the screen goes
+const NIGHT_BRIGHTNESS = 0;                   // the backlight's very lowest step (lower than the slider goes)
 function nightDim(on) {
   if (on === !!idle.dim) return;
   idle.dim = on;

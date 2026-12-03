@@ -265,11 +265,11 @@ def brightness_set(pct):
     if not d:
         return {'ok': False, 'error': 'No adjustable screen found.'}
     try:
-        pct = max(10, min(100, int(pct)))                   # never fully dark
+        pct = max(0, min(100, int(pct)))                    # 0 = the lowest the backlight goes (never off)
         top = int(open(os.path.join(d, 'max_brightness')).read()) or 1
     except (OSError, ValueError, TypeError):
         return {'ok': False, 'error': 'Bad brightness.'}
-    val = str(max(1, round(top * pct / 100)))
+    val = str(1 if pct == 0 else max(1, round(top * pct / 100)))
     path = os.path.join(d, 'brightness')
     try:
         with open(path, 'w') as f:

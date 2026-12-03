@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.02-k",
-  "notes": "The shot chart / field in her big live box shrinks to fit instead of disappearing, and the score boxes are snugger so team names stay on one line.",
+  "version": "2026.12.03-a",
+  "notes": "Overnight idle screen is much darker: the backlight goes to its very lowest step and the background picture fades to nearly black.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

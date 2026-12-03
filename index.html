@@ -712,6 +712,8 @@
   #idle .icard h4 { color: #7fd1ae; }
   /* the TV score box stays dark with white numbers in the light look too */
   .card.bug.live .score, .card.fav.live .score { color: #fff; }
+  /* in the tall box the score boxes stay snug so long names (Michigan State) keep to one line */
+  .card.fav.live .score { min-width: 1.9em; padding: .3vh .5vw .1vh; }
   #idle.night::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .45); pointer-events: none; }
   #idleClock { font-family: var(--disp); font-weight: 700; font-size: 30vh; }
   #idleDate { color: rgba(255, 255, 255, .92); }
@@ -2127,6 +2129,12 @@ function fitFills() {
   document.querySelectorAll('.card.fav .fill').forEach(f => {
     for (let i = 0; i < 30 && f.scrollHeight > f.clientHeight + 2; i++) {
       const plays = f.querySelectorAll('.play');
+      // the court or field picture shrinks to fit before anything else is dropped (the gamecast stays)
+      const pic = plays.length > 1 ? null : f.querySelector('.fieldsvg');
+      if (pic) {
+        const h = pic.getBoundingClientRect().height, want = h - (f.scrollHeight - f.clientHeight) - 2;
+        if (want >= Math.min(90, h - 1) && want < h) { pic.style.width = (parseFloat(pic.style.width) || 100) * want / h + '%'; pic.style.margin = '0 auto'; continue; }   // narrower = shorter, same shape
+      }
       const last = plays.length > 1 ? plays[plays.length - 1] : f.lastElementChild;
       if (!last || (last === f.firstElementChild && !plays.length)) break;
       const sec = last.closest('.section'); last.remove();

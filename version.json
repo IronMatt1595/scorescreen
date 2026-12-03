@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.02-j",
-  "notes": "Her live game always shows in the full-size box with the gamecast, even when ESPN's team schedule is slow to update. Tapping it no longer shrinks it.",
+  "version": "2026.12.02-k",
+  "notes": "The shot chart / field in her big live box shrinks to fit instead of disappearing, and the score boxes are snugger so team names stay on one line.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

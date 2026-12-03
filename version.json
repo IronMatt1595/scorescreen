@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.02-e",
-  "notes": "Wi-Fi watchdog: if the internet stops working for 3 minutes, the screen reconnects its Wi-Fi by itself. Wi-Fi power saving is turned off.",
+  "version": "2026.12.02-f",
+  "notes": "Opening a game now keeps live and today's games on screen (yesterday's finals make room first). Tiles keep their team colors and size while games move. Opened finals show the date played. Light-look and small fixes.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

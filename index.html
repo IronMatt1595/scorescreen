@@ -708,7 +708,10 @@
   #idle[data-season="spring"] { background-image: linear-gradient(90deg, rgba(4, 8, 7, .82), rgba(4, 8, 7, .45) 50%, rgba(4, 8, 7, .3)), url(assets/idle-spring.webp); }
   #idle[data-season="summer"] { background-image: linear-gradient(90deg, rgba(4, 8, 7, .82), rgba(4, 8, 7, .45) 50%, rgba(4, 8, 7, .3)), url(assets/idle-summer.webp); }
   #idle[data-season="fall"] { background-image: linear-gradient(90deg, rgba(4, 8, 7, .82), rgba(4, 8, 7, .45) 50%, rgba(4, 8, 7, .3)), url(assets/idle-fall.webp); }
-  #idle { color: #fff; }
+  #idle { color: #fff; --text: #f0f3f6; --muted: #a7b6b0; --live: #ff5a5f; --gold: #f2cc60; --fav-edge: #3fa37c; --card-edge: rgba(127, 209, 174, .25); }
+  #idle .icard h4 { color: #7fd1ae; }
+  /* the TV score box stays dark with white numbers in the light look too */
+  .card.bug.live .score { color: #fff; }
   #idle.night::after { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .45); pointer-events: none; }
   #idleClock { font-family: var(--disp); font-weight: 700; font-size: 30vh; }
   #idleDate { color: rgba(255, 255, 255, .92); }
@@ -754,6 +757,8 @@
   #track .card.pre:not(.xp) .bigwhen b { font-size: 2.8vh; display: inline; }
   #track .card.pre:not(.xp) .bigwhen span { font-size: 1.7vh; margin-left: .6vw; }
   #track .card:not(.xp) .mini { margin: .2vh 0; }
+  /* her small tiles on the left: names stay on one line next to a big score */
+  #favWrap .card.bug .name b { font-size: min(3.3vh, 7.6cqi); -webkit-line-clamp: 1; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   [data-text="large"] #track .card:not(.xp) :is(.name b, .name small, .rk, .score, .bigwhen, .where, .top) { zoom: 1.08; }
   [data-text="larger"] #track .card:not(.xp) :is(.name b, .name small, .rk, .score, .bigwhen, .where, .top) { zoom: 1.15; }
 </style>
@@ -1823,9 +1828,16 @@ function winProbHTML(g, d) {
     <div class="wpl"><span>${esc(away.abbr)} ${a}%</span><span>${h}% ${esc(home.abbr)}</span></div></div>`;
 }
 
+// "Today · Wed, Dec 2", "Yesterday · Tue, Dec 1", or just the date
+function playedOn(g) {
+  const date = g.date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  const k = ymd(g.date), now = new Date();
+  return k === ymd(now) ? 'Today · ' + date : k === ymd(addDays(now, -1)) ? 'Yesterday · ' + date : date;
+}
 function factsHTML(g, d, all) {
   const where = [d?.venue || g.venue, d?.city || g.city].filter(Boolean).join(' · ');
   return [
+    g.state !== 'pre' && `<div>📅 ${esc(playedOn(g))}</div>`,
     g.note && `<div>🏆 ${esc(g.note)}</div>`,
     where && `<div>📍 ${esc(where)}${g.neutral ? ' (neutral site)' : ''}</div>`,
     (all || g.state !== 'pre') && g.tv && `<div>📺 ${esc(g.tv)}</div>`,
@@ -1923,9 +1935,19 @@ function favCardHTML(f, rotor, xp) {
 const expandedHTML = (g, place) => favCardHTML({ game: expanded.detail?.fresh || g, detail: expanded.detail, names: [] }, '', place || true);
 
 /* ======================= her only team with a game: one tall tile filling the left column ======================= */
+// details (top players, last play) for her one game once it has started, fetched in the background and kept a minute
+const soloCache = new Map();
+function soloDetail(g) {
+  const c = soloCache.get(g.id);
+  if (!c || Date.now() - c.at > 60e3) {
+    soloCache.set(g.id, { d: c?.d || null, at: Date.now() });
+    fetchDetail(g).then(d => { if (!d) return; soloCache.set(g.id, { d, at: Date.now() }); if (!c?.d) { renderFavs(); fitFills(); } }).catch(() => {});
+  }
+  return c?.d || null;
+}
 function soloPinHTML(g) {
   const off = /POSTPONED|CANCELED|DELAYED|SUSPENDED/.test(g.statusName);
-  if (g.state !== 'pre') return favCardHTML({ game: g, detail: null, names: [] }, '', false)
+  if (g.state !== 'pre') return favCardHTML({ game: g, detail: soloDetail(g), names: [] }, '', false)
     .replace('class="card fav ', 'class="card fav solo ').replace('style="', 'style="grid-row: 1 / span 2;');
   const me = favTeamOf(g), opp = g.teams.find(t => t !== me) || homeOf(g);
   const row = t => `<div class="srow" style="--tc:${teamTint(t)}">${logoHTML(t)}<div><small>${t.rank ? `#${t.rank} · ` : ''}${esc(t.record)}</small><b>${esc(t.name)}</b></div></div>`;
@@ -1974,7 +1996,10 @@ const favRotating = () => favMode() === 'big' ? bigFavs() : favMode() === 'pin' 
 function cols() { return Math.max(1, (favMode() === 'pin' ? 3 : 4 - favSlots()) - (settings.textSize === 'normal' ? 0 : 1)); }
 // with a big box up, her other games go first in the scrolling list
 function buildBoard() {
-  allGames = [...(favMode() === 'big' ? pinList() : []), ...boardGames];
+  // never show a game twice: anything in her column on the left stays out of the grid
+  const mode = favMode(), inCol = new Set((mode === 'big' ? bigFavs().map(f => f.game) : mode === 'pin' ? pinList() : []).map(g => g.id));
+  allGames = [...(mode === 'big' ? pinList() : []), ...boardGames].filter((g, i, a) => !inCol.has(g.id) && a.findIndex(x => x.id === g.id) === i);
+  if (expanded?.pinned && !pinList().some(g => g.id === expanded.id)) expanded = null;   // her team was taken off My teams
   if (expanded?.pinned && favMode() === 'pin') allGames.push(...pinList().filter(g => g.id !== expanded.id && !allGames.includes(g)));
 }
 // Where every tile goes while a game is open tall. Only the row the tall box reaches into changes:
@@ -1987,8 +2012,17 @@ function trackLayout() {
   const C = cols(), top = expanded.rowIdx;
   const ids = new Set(allGames.map(g => g.id));
   const isFav = id => !!mineLabel(gameIndex.get(id) || { teams: [] });
-  // games that should stay on screen if at all possible: her teams, and anything being played right now
-  const keep = id => isFav(id) || gameIndex.get(id)?.state === 'in';
+  // how much a game deserves to stay on screen: her teams, live, later today, today's finals, other days' games, yesterday's finals
+  const today = dayKey(new Date());
+  const prio = id => {
+    const g = gameIndex.get(id);
+    if (!g) return 0;
+    if (isFav(id)) return 5;
+    if (g.state === 'in') return 4;
+    const day = dayKey(g.date);
+    if (g.state === 'pre') return day === today ? 3 : 1;
+    return day === today ? 2 : 0;
+  };
   const spot = new Map(), taken = new Set(), key = (r, c) => r + ',' + c;
   const put = (id, r, c, h = 1) => { spot.set(id, [r, c, h]); for (let i = 0; i < h; i++) taken.add(key(r + i, c)); };
   if (!expanded.pinned && ids.has(expanded.id)) put(expanded.id, expanded.row, expanded.col, 2);
@@ -1996,31 +2030,32 @@ function trackLayout() {
   const stay = expanded.cells.filter(x => ids.has(x.id) && x.id !== expanded.id && x.id !== covered);
   const placed = new Map(stay.map(x => [x.id, [x.r, x.c]]));       // start: everyone where they were
   const inRow = R => stay.filter(x => x.r === R).sort((a, b) => a.c - b.c);
-  const shiftRight = (R, from) => {                                // covered goes in at `from`, the rest of the row moves right
-    const seq = [covered, ...inRow(R).filter(x => x.c >= from).map(x => x.id)];
-    seq.forEach((id, i) => placed.set(id, from + i < C ? [R, from + i] : null));
-    return seq.length - 1 + from < C || !keep(seq[seq.length - 1]);
-  };
-  const shiftLeft = (R, to) => {                                   // covered goes in at `to`, the games to its left move left
-    const seq = [...inRow(R).filter(x => x.c <= to).map(x => x.id), covered];
-    const first = to - seq.length + 1;
-    seq.forEach((id, i) => placed.set(id, first + i >= 0 ? [R, first + i] : null));
-    return first >= 0 || !keep(seq[0]);
-  };
-  if (covered) {
-    let ok;
-    if (expanded.pinned) ok = shiftRight(top + (expanded.coverIdx || 0), 0);
-    else if (expanded.col < C - 1) ok = shiftRight(expanded.coverRow, expanded.col + 1);
-    else ok = shiftLeft(expanded.coverRow, expanded.col - 1);
-    if (!ok) {                                                     // the shift would push a live game or one of hers off: undo
-      stay.forEach(x => placed.set(x.id, [x.r, x.c]));
-      if (!keep(covered)) placed.set(covered, null);               // the covered game is the one to leave the screen
-      else {                                                       // or the last game on screen that isn't live or hers makes room
-        const out = [...stay].reverse().find(x => !keep(x.id)) || [...stay].reverse().find(x => !isFav(x.id));
-        placed.set(covered, out ? [out.r, out.c] : null);
-        if (out) placed.set(out.id, null);
-      }
+  if (covered && !expanded.pinned) {
+    // The covered game needs a new cell. The least important game on screen (nearest the covered one if there's a tie)
+    // leaves, and the games between the two slide one cell along in reading order, so nothing jumps around.
+    const coverCell = expanded.coverRow * C + expanded.col;
+    const list = [...stay.map(x => ({ id: x.id, at: x.r * C + x.c })), { id: covered, at: coverCell }].sort((a, b) => a.at - b.at);
+    const slots = [];
+    for (let r = top; r < top + VISIBLE_ROWS; r++) for (let c = 0; c < C; c++) if (!taken.has(key(r, c))) slots.push([r, c]);
+    let goers = list;
+    if (list.length > slots.length) {
+      const ci = list.findIndex(x => x.id === covered);
+      let out = 0;
+      list.forEach((x, i) => {
+        const a = prio(x.id), b = prio(list[out].id);
+        if (a < b || (a === b && Math.abs(i - ci) < Math.abs(out - ci))) out = i;
+      });
+      goers = list.filter((_, i) => i !== out);
+      placed.set(list[out].id, null);
     }
+    goers.forEach((x, i) => placed.set(x.id, slots[i] || null));
+  } else if (covered) {                                            // her pinned game opened tall: the other one joins the row
+    const R = top + (expanded.coverIdx || 0);
+    const seq = [covered, ...inRow(R).map(x => x.id)];
+    let out = -1;
+    if (seq.length > C) seq.forEach((id, i) => { if (out < 0 || prio(id) <= prio(seq[out])) out = i; });
+    seq.filter((_, i) => i !== out).forEach((id, i) => placed.set(id, [R, i]));
+    if (out >= 0) placed.set(seq[out], null);
   }
   for (const [id, p] of placed) if (p) put(id, ...p);
   // everyone else, in order, into the remaining cells from the top (rows above the screen fill exactly as before;
@@ -2105,7 +2140,7 @@ function render() {
   $('#track').innerHTML = allGames.length ? allGames.map(g => {
       const p = lay?.get(g.id);
       if (expanded?.id === g.id && !expanded.pinned) return expandedHTML(g, p ? cellStyle(p) : '');
-      return p ? cardHTML(g).replace('class="card', `style="${cellStyle(p)}" class="card`) : cardHTML(g);
+      return p ? cardHTML(g).replace('style="', `style="${cellStyle(p)};`) : cardHTML(g);
     }).join('') :
     `<div class="empty" style="grid-row: span ${VISIBLE_ROWS}"><div style="font-size:7vh">🏀 🏈 ⚾</div>
       ${!lastUpdate && !lastError ? 'Loading scores…'
@@ -2217,14 +2252,16 @@ function glide(change) {
   const ease = 'cubic-bezier(.45, .05, .25, 1)';
   const nowIn = new Map();
   document.querySelectorAll('#board .card[data-game]').forEach(el => nowIn.set(el.dataset.game, el));
+  // the copies go inside the grid so they keep the grid's tile styling (the sliding grid uses a tighter layout)
+  const tr = $('#track'), trR = tr.getBoundingClientRect();
   for (const t of leaving) {
     const el = nowIn.get(t.id);
     if (!onScreen(t.r) || (el && onScreen(el.getBoundingClientRect()))) continue;
     const ghost = document.createElement('div');
     ghost.innerHTML = t.html; const g = ghost.firstElementChild; g.removeAttribute('data-game');
-    Object.assign(g.style, { position: 'absolute', left: (t.r.left - scR.left) + 'px', top: (t.r.top - scR.top) + 'px', width: t.r.width + 'px', height: t.r.height + 'px',
-      margin: 0, zIndex: 3, pointerEvents: 'none', gridRow: '', gridColumn: '' });
-    sc.appendChild(g);
+    Object.assign(g.style, { position: 'absolute', left: (t.r.left - trR.left) + 'px', top: (t.r.top - trR.top) + 'px', width: t.r.width + 'px', height: t.r.height + 'px',
+      margin: 0, zIndex: 3, pointerEvents: 'none', gridRow: '', gridColumn: '', boxSizing: 'border-box' });
+    tr.appendChild(g);
     const dx = side(t.r) > 0 ? scR.right - t.r.left + 10 : -(t.r.right - scR.left + 10);
     g.animate([{ transform: 'none' }, { transform: `translateX(${dx}px)` }], { duration: 550, easing: ease }).onfinish = () => g.remove();
   }

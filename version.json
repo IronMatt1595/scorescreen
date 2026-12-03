@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.03-a",
-  "notes": "Overnight idle screen is much darker: the backlight goes to its very lowest step and the background picture fades to nearly black.",
+  "version": "2026.12.03-b",
+  "notes": "During the sleep schedule, opening the idle screen with the moon button also turns the screen down to its dimmest.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

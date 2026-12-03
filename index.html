@@ -3466,6 +3466,8 @@ async function openIdle() {
   idle.open = true;
   idle.liveAtOpen = new Set(favs.map(f => f.game.id));
   $('#idle').classList.add('open');
+  // during the sleep schedule, however it's opened (🌙 or by itself), it goes to night dimming and wakes up by itself in the morning
+  if (inSleepWindow()) { idle.auto = true; nightDim(true); }
   paintIdle();
   await loadWeather(); paintIdle();
 }

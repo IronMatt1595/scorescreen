@@ -1333,7 +1333,7 @@ async function refresh() {
 
     // Favorite teams: a game in progress gets a big box; otherwise the team gets a normal-size tile
     // (its final for 24 hours after the game, else its next game) that stays put on the left.
-    const liveMap = new Map(), primaries = [], extras = [], upcomingAll = [];
+    const liveMap = new Map(), primaries = [], extras = [], upcomingAll = [], nextOf = new Map(), liveNexts = [];
     for (const r of favResults.filter(Boolean)) {
       // the scoreboard's copy wins: ESPN's team schedule can still say "not started" for a while after tip-off
       const sorted = r.games.map(fromBoard).sort((a, b) => a.date - b.date);
@@ -1343,11 +1343,11 @@ async function refresh() {
         if (liveMap.has(g.id)) liveMap.get(g.id).names.push(r.fav.name);
         else liveMap.set(g.id, { fav: r.fav, game: fromBoard(g), names: [r.fav.name] });
       }
-      if (live.length) continue;
+      // the team's next game after a given one (so it can show up as soon as the current game starts)
+      const nextAfter = g0 => sorted.find(g => g.state === 'pre' && g.date > now - 3 * 3600e3 && g.id !== g0.id && g.date >= g0.date);
+      if (live.length) { const n = nextAfter(live[live.length - 1]); if (n) liveNexts.push(n); continue; }
       const pick = pickGame(sorted);
-      if (pick) primaries.push(fromBoard(pick));
-      const after = sorted.find(g => g.state === 'pre' && g.date > now - 3 * 3600e3 && g.id !== pick?.id);
-      if (after) extras.push(fromBoard(after));
+      if (pick) { primaries.push(pick); const n = nextAfter(pick); if (n) nextOf.set(pick.id, n); }
     }
     // a game of hers past its start time that the scoreboard doesn't carry: ask the game itself whether it's on
     await Promise.all(primaries.filter(g => g.state === 'pre' && g.date <= now).map(async g => {
@@ -1356,6 +1356,7 @@ async function refresh() {
       const fav = settings.favorites.find(f => f.sport === g.sport && g.teams.some(t => t.id === String(f.id)));
       liveMap.set(g.id, { fav, game: d.fresh, names: [fav?.name || ''] });
       primaries.splice(primaries.indexOf(g), 1);
+      if (nextOf.has(g.id)) liveNexts.push(nextOf.get(g.id));
     }));
     const favList = [...liveMap.values()];
     await Promise.all(favList.map(async f => {
@@ -1365,9 +1366,9 @@ async function refresh() {
     favs = favList;
     const liveIds = new Set(favs.map(f => f.game.id));
     const dedupe = list => { const seen = new Set(); return list.filter(g => !liveIds.has(g.id) && !seen.has(g.id) && seen.add(g.id)); };
-    const firstPicks = dedupe(primaries);
-    // with nothing live and room for two tiles, fill the second spot with the team's following game
-    pins = firstPicks;                       // one tile per team: its current or next game
+    // One tile per team for its current or next game. Once a game has started (live, or its final still up for
+    // 24 hours), the team's next game shows right away too; when the final goes, the next game simply takes its spot.
+    pins = dedupe([...primaries.flatMap(p => p.state === 'pre' ? [p] : [p, nextOf.get(p.id)]), ...liveNexts].filter(Boolean));
     favNext = dedupe(upcomingAll).concat(favs.map(f => f.game)).sort((a, b) => (a.state === 'in' ? -1 : 0) - (b.state === 'in' ? -1 : 0) || a.date - b.date);
     const favIds = new Set([...liveIds, ...pins.map(g => g.id)]);
     // ESPN's team schedule leaves out records for games not played yet: fill them in from the game's details
@@ -1925,8 +1926,9 @@ function favCardHTML(f, rotor, xp) {
     middle = `<div class="bigwhen"><b>${esc(whenText(g, true)).replace(/ (AM|PM)/, '&nbsp;$1')}</b><span>${esc(g.tv ? 'on ' + g.tv : 'TV not announced yet')}</span></div>`
       + (xp ? (d ? leadersHTML(g, d, 2) : '<div class="loading">Loading details…</div>') : '');
   } else if (g.state === 'in') {
-    middle = gamecastHTML(g, d, 3) || lineScoreHTML(g);
-    if (SPORTS[g.sport].kind !== 'football') middle = lineScoreHTML(g) + middle;
+    middle = gamecastHTML(g, d, 3);
+    if (SPORTS[g.sport].kind !== 'football') middle = lineScoreHTML(g) + middle;   // line score on top (only once)
+    else if (!middle) middle = lineScoreHTML(g);
     middle += winProbHTML(g, d);
     if (!d && xp) middle += '<div class="loading">Loading gamecast…</div>';
   } else {

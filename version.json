@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.03-b",
-  "notes": "During the sleep schedule, opening the idle screen with the moon button also turns the screen down to its dimmest.",
+  "version": "2026.12.03-c",
+  "notes": "As soon as one of her teams' games starts, that team's next game shows up too. When the final comes off after 24 hours, the next game takes its spot.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

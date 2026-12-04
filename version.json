@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.03-c",
-  "notes": "As soon as one of her teams' games starts, that team's next game shows up too. When the final comes off after 24 hours, the next game takes its spot.",
+  "version": "2026.12.03-d",
+  "notes": "While her team is playing, its next game sits with the other upcoming games (live games stay on top). Once the game ends, the next game moves under the final on the left.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

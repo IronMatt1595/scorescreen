@@ -1366,9 +1366,10 @@ async function refresh() {
     favs = favList;
     const liveIds = new Set(favs.map(f => f.game.id));
     const dedupe = list => { const seen = new Set(); return list.filter(g => !liveIds.has(g.id) && !seen.has(g.id) && seen.add(g.id)); };
-    // One tile per team for its current or next game. Once a game has started (live, or its final still up for
-    // 24 hours), the team's next game shows right away too; when the final goes, the next game simply takes its spot.
-    pins = dedupe([...primaries.flatMap(p => p.state === 'pre' ? [p] : [p, nextOf.get(p.id)]), ...liveNexts].filter(Boolean));
+    // One tile per team for its current or next game. Once the game is over (its final stays up for 24 hours),
+    // the team's next game sits under it; when the final goes, the next game simply takes its spot.
+    // While the game is live, the next game waits in the grid among the other upcoming games (live games stay on top).
+    pins = dedupe(primaries.flatMap(p => p.state === 'pre' ? [p] : [p, nextOf.get(p.id)]).filter(Boolean));
     favNext = dedupe(upcomingAll).concat(favs.map(f => f.game)).sort((a, b) => (a.state === 'in' ? -1 : 0) - (b.state === 'in' ? -1 : 0) || a.date - b.date);
     const favIds = new Set([...liveIds, ...pins.map(g => g.id)]);
     // ESPN's team schedule leaves out records for games not played yet: fill them in from the game's details
@@ -1393,6 +1394,7 @@ async function refresh() {
         }
       }
     }
+    for (const g of liveNexts) if (!favIds.has(g.id) && !later.some(x => x.id === g.id) && !today.some(x => x.id === g.id)) (isToday(g) ? today : later).push(g);
     today.sort((a, b) => todayRank(a) - todayRank(b) || (a.state === 'post' ? b.date - a.date : a.date - b.date));
     later.sort((a, b) => a.date - b.date);
     // while a favorite is live (big box), its other favorite tiles go first in the list instead

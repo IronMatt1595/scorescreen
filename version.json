@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.03-e",
-  "notes": "When opening a game pushes another off the screen, it now always slides out to the right, tucking behind the games beside it.",
+  "version": "2026.12.03-f",
+  "notes": "Countdowns show days, hours and minutes when the game is more than a day away, then hours, minutes and seconds inside the last day.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

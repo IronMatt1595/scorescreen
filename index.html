@@ -670,6 +670,8 @@
   .scd { flex: none; display: flex; align-items: center; gap: .7vw; background: rgba(4, 12, 10, .55); border: .15vh solid rgba(255, 255, 255, .1);
     border-radius: 1.4vh; padding: 1.2vh 1.2vw; color: var(--mint); font-size: 2.1vh; font-weight: 600; }
   .scd .icn { font-size: 2.6vh; }
+  .scd > span { white-space: nowrap; }
+  .scd b.long { font-size: min(3.9vh, 8.4cqi); }      /* "1 day 4 hr 23 min" fits on one line beside the label */
   .scd b { margin-left: auto; font-family: var(--disp); font-weight: 700; font-size: min(4.6vh, 11cqi); color: var(--text); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   /* Spotlight: same background, team-color band across the top before a game, condensed numbers */
@@ -1978,19 +1980,19 @@ function soloPinHTML(g) {
     <div class="steams">${row(me)}<div class="svs"><span>${g.neutral || me.home ? 'vs' : 'at'}</span></div>${row(opp)}</div>
     <div class="swhen">${off ? `<b>${esc(g.detail)}</b>` : `<small>${esc(day)}</small><b>${esc(g.tbd ? 'Time TBD' : time).replace(/ (AM|PM)/, '&nbsp;<i>$1</i>')}</b>`}
       ${g.tv ? `<span>on <em class="tvpill">${esc(g.tv)}</em></span>` : '<span>TV not announced yet</span>'}</div>
-    ${!off && !g.tbd ? `<div class="scd">${icon('clock')}<span>${esc(START_WORD[SPORTS[g.sport].kind] || 'Starts in')}</span><b class="cdtime" data-cd="${g.date.getTime()}" data-cdfmt="inline">${countdownInline(g.date)}</b></div>` : ''}
+    ${!off && !g.tbd ? `<div class="scd">${icon('clock')}<span>${esc(START_WORD[SPORTS[g.sport].kind] || 'Starts in')}</span><b class="cdtime ${g.date - Date.now() >= 864e5 ? 'long' : ''}" data-cd="${g.date.getTime()}" data-cdfmt="inline">${countdownInline(g.date)}</b></div>` : ''}
   </div>`;
 }
-// \"19:05:16\" inside the last day, otherwise \"2 days 4 hrs\"
+// "19:05:16" inside the last day, otherwise "2 days 4 hr 23 min"
 function countdownInline(date) {
   let left = Math.floor((date - Date.now()) / 1000);
   if (left <= 0) return 'Starting soon';
   const d = Math.floor(left / 86400); left -= d * 86400;
   const h = Math.floor(left / 3600); left -= h * 3600;
   const m = Math.floor(left / 60), sec = left - m * 60, p = n => String(n).padStart(2, '0');
-  return d ? `${d} day${d === 1 ? '' : 's'} ${h} hr${h === 1 ? '' : 's'}` : `${h}:${p(m)}:${p(sec)}`;
+  return d ? `${d} day${d === 1 ? '' : 's'} ${h} hr ${m} min` : `${h}:${p(m)}:${p(sec)}`;
 }
-// "2 DAYS 4 HOURS"; inside the last day, hours, minutes and seconds ticking down
+// "2 DAYS 4 HOURS 23 MIN"; inside the last day, hours, minutes and seconds ticking down
 function countdownText(date) {
   let left = Math.floor((date - Date.now()) / 1000);
   if (left <= 0) return '<span class="cdsoon">Starting soon</span>';
@@ -1998,7 +2000,7 @@ function countdownText(date) {
   const h = Math.floor(left / 3600); left -= h * 3600;
   const m = Math.floor(left / 60), sec = left - m * 60;
   const u = (n, w, pad) => `<span class="cdu"><b>${pad ? String(n).padStart(2, '0') : n}</b><small>${w}${n === 1 && !pad ? '' : 'S'}</small></span>`;
-  return d ? u(d, 'DAY') + u(h, 'HOUR') : u(h, 'HOUR') + u(m, 'MIN', true) + u(sec, 'SEC', true);
+  return d ? u(d, 'DAY') + u(h, 'HOUR') + u(m, 'MIN', true) : u(h, 'HOUR') + u(m, 'MIN', true) + u(sec, 'SEC', true);
 }
 const soloPin = id => favMode() === 'pin' && pinList().length === 1 && pinList()[0].id === id;
 
@@ -3449,7 +3451,9 @@ function idleCountHTML() {
   const pad = n => String(n).padStart(2, '0');
   const unit = (n, label) => `<div class="u"><b>${n}</b><small>${label}</small></div>`;
   const sep = '<div class="sep">:</div>';
-  const parts = [...(d ? [unit(d, d === 1 ? 'DAY' : 'DAYS')] : []), unit(pad(h), 'HOURS'), unit(pad(m), 'MINUTES'), unit(pad(sec), 'SECONDS')];
+  // more than a day away: days, hours, minutes; inside the last day: hours, minutes, seconds
+  const parts = d ? [unit(d, d === 1 ? 'DAY' : 'DAYS'), unit(pad(h), 'HOURS'), unit(pad(m), 'MINUTES')]
+    : [unit(pad(h), 'HOURS'), unit(pad(m), 'MINUTES'), unit(pad(sec), 'SECONDS')];
   return `<div class="icard count"><h4>${START_WORD[SPORTS[g.sport].kind] || 'Starts in'}</h4><div class="icount">${parts.join(sep)}</div></div>`;
 }
 const SEASON_ART = m => m <= 1 || m === 11 ? 'winter' : m <= 4 ? 'spring' : m <= 7 ? 'summer' : 'fall';
@@ -3665,7 +3669,10 @@ function tick() {
   // countdowns: every second inside the last day, otherwise once a minute
   document.querySelectorAll('.cdtime[data-cd]').forEach(el => {
     const at = +el.dataset.cd;
-    if (at - n < 864e5 + 60e3 || n.getSeconds() === 0) el.innerHTML = el.dataset.cdfmt === 'inline' ? countdownInline(new Date(at)) : countdownText(new Date(at));
+    if (at - n < 864e5 + 60e3 || n.getSeconds() === 0) {
+      el.innerHTML = el.dataset.cdfmt === 'inline' ? countdownInline(new Date(at)) : countdownText(new Date(at));
+      if (el.dataset.cdfmt === 'inline') el.classList.toggle('long', at - n >= 864e5);
+    }
   });
     $('#clock').innerHTML = n.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).replace(/ (AM|PM)$/, '<small>$1</small>');
   $('#date').textContent = n.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });

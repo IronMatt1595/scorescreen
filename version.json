@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.03-d",
-  "notes": "While her team is playing, its next game sits with the other upcoming games (live games stay on top). Once the game ends, the next game moves under the final on the left.",
+  "version": "2026.12.03-e",
+  "notes": "When opening a game pushes another off the screen, it now always slides out to the right, tucking behind the games beside it.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

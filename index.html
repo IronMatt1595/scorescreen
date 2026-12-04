@@ -2304,10 +2304,11 @@ function glide(change) {
     const ghost = document.createElement('div');
     ghost.innerHTML = t.html; const g = ghost.firstElementChild; g.removeAttribute('data-game');
     Object.assign(g.style, { position: 'absolute', left: (t.r.left - trR.left) + 'px', top: (t.r.top - trR.top) + 'px', width: t.r.width + 'px', height: t.r.height + 'px',
-      margin: 0, zIndex: 3, pointerEvents: 'none', gridRow: '', gridColumn: '', boxSizing: 'border-box' });
-    tr.appendChild(g);
-    const dx = side(t.r) > 0 ? scR.right - t.r.left + 10 : -(t.r.right - scR.left + 10);
-    g.animate([{ transform: 'none' }, { transform: `translateX(${dx}px)` }], { duration: 550, easing: ease }).onfinish = () => g.remove();
+      margin: 0, zIndex: -1, pointerEvents: 'none', gridRow: '', gridColumn: '', boxSizing: 'border-box' });
+    tr.prepend(g);
+    // always out to the right, tucking behind the tiles beside it, fading as it goes
+    const dx = scR.right - t.r.left + 10;
+    g.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .55 }, { transform: `translateX(${dx}px)`, opacity: 0 }], { duration: 550, easing: ease }).onfinish = () => g.remove();
   }
   nowIn.forEach((el, id) => {
     const f = first.get(id), l = el.getBoundingClientRect();

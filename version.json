@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.03-f",
-  "notes": "Countdowns show days, hours and minutes when the game is more than a day away, then hours, minutes and seconds inside the last day.",
+  "version": "2026.12.04-a",
+  "notes": "Spotlight now shows the TV channel under the game clock.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

@@ -532,6 +532,8 @@
   #detail.spot .side small { font-size: 2.6vh; }
   .midclock { font-size: 4vh; font-weight: 800; color: var(--muted); }
   .midclock.live { color: var(--live); }
+  .midtv { margin-top: 1.4vh; font-size: 2.6vh; color: var(--muted); }
+  .midtv .tvpill { font-size: 2.8vh; padding: .5vh 1vw; max-width: none; vertical-align: middle; }
   .middd { font-size: 3.6vh; font-weight: 800; color: var(--gold); margin-top: 1.2vh; line-height: 1.15; }
   #detail.spot .matchup { grid-template-columns: minmax(0, 1fr) 21vw minmax(0, 1fr); gap: 1.5vw; }
   /* each team: logo stacked over the name, with the big score beside it (mirrored for the home team) */
@@ -2519,7 +2521,8 @@ function detailHTML(g, d, spot) {
     if (g.state === 'pre') return `<div class="mid"><b>${esc(whenText(g, true)).replace(' · ', '<br>').replace(/ (AM|PM)/, '&nbsp;$1')}</b>${esc(g.tv ? 'on ' + g.tv : '')}</div>`;
     const clock = g.state === 'in' ? `<div class="midclock live">${esc(g.detail)}</div>` : `<div class="midclock">${esc(g.detail || 'Final')}</div>`;
     const dd = g.state === 'in' && g.sit?.dd ? `<div class="middd">${esc(g.sit.dd)}</div>${g.sit.redZone ? '<div class="redzone">RED ZONE</div>' : ''}` : '';
-    return `<div class="mid">${clock}${dd}</div>`;
+    const tv = g.tv ? `<div class="midtv">on <em class="tvpill">${esc(g.tv)}</em></div>` : '';
+    return `<div class="mid">${clock}${dd}${tv}</div>`;
   };
   const mid = spot ? midSpot() : g.state === 'pre'
     ? `<div class="mid"><b>${esc(whenText(g, true))}</b>${esc(g.tv ? 'on ' + g.tv : '')}</div>`

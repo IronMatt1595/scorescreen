@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.04-a",
-  "notes": "Spotlight now shows the TV channel under the game clock.",
+  "version": "2026.12.05-a",
+  "notes": "An opened football game's field now shrinks to fit above the game details instead of being covered.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

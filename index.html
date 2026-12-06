@@ -2141,10 +2141,12 @@ function fitFills() {
     for (let i = 0; i < 30 && f.scrollHeight > f.clientHeight + 2; i++) {
       const plays = f.querySelectorAll('.play');
       // the court or field picture shrinks to fit before anything else is dropped (the gamecast stays)
-      const pic = plays.length > 1 ? null : f.querySelector('.fieldsvg');
+      const pic = plays.length ? null : f.querySelector('.fieldsvg');
       if (pic) {
+        const title = pic.closest('.section')?.querySelector('h4');
+        if (title) { title.remove(); continue; }                    // first drop the "Gamecast" heading to give the picture room
         const h = pic.getBoundingClientRect().height, want = h - (f.scrollHeight - f.clientHeight) - 2;
-        if (want >= Math.min(90, h - 1) && want < h) { pic.style.width = (parseFloat(pic.style.width) || 100) * want / h + '%'; pic.style.margin = '0 auto'; continue; }   // narrower = shorter, same shape
+        if (want >= Math.min(45, h - 1) && want < h) { pic.style.width = (parseFloat(pic.style.width) || 100) * want / h + '%'; pic.style.margin = '0 auto'; continue; }   // narrower = shorter, same shape
       }
       const last = plays.length > 1 ? plays[plays.length - 1] : f.lastElementChild;
       if (!last || (last === f.firstElementChild && !plays.length)) break;

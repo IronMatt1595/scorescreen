@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.05-a",
-  "notes": "An opened football game's field now shrinks to fit above the game details instead of being covered.",
+  "version": "2026.12.07-a",
+  "notes": "Behind the scenes: the app saves to the memory card far less often, which makes unplugging it safer. Nothing on screen changes.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

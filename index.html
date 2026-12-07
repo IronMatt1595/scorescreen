@@ -939,6 +939,15 @@ if (!settings.sleep || typeof settings.sleep.start !== 'number') settings.sleep 
 if (!Array.isArray(settings.favorites)) settings.favorites = structuredClone(DEFAULTS.favorites);
 let teamsSeen = load('ss.teams', {});   // { sport: { id: {name, loc, abbr, logo, conf} } }
 const saveSettings = () => save('ss.settings', settings);
+// The team list (names and logos for search and schedules) only goes to the SD card when something in it actually
+// changed, a few times a week, instead of after every score check. Fewer writes = less risk when she pulls the plug.
+function saveTeams() {
+  const s = JSON.stringify(teamsSeen);
+  if (s === saveTeams.last) return;
+  saveTeams.last = s;
+  try { localStorage.setItem('ss.teams', s); } catch {}
+}
+try { saveTeams.last = localStorage.getItem('ss.teams'); } catch {}
 
 /* ======================= theme ======================= */
 function applyTheme() {
@@ -1414,7 +1423,7 @@ async function refresh() {
       else if (g.state === 'in' || !expanded.detail) { const d = await fetchDetail(g); if (d && expanded?.id === g.id) expanded.detail = d; }
     }
     lastUpdate = new Date(); lastError = false;
-    save('ss.teams', teamsSeen);
+    saveTeams();
   } catch (e) { if (gen !== refresh.gen) return; lastError = true; console.error(e); }
   if (gen !== refresh.gen) return;
   render();
@@ -2873,7 +2882,7 @@ async function widenTeams(sports) {
       try { const j = await getCached(`${sp.path}/scoreboard?${q}`); (j.events || []).forEach(ev => { const g = normalize(ev, s); g && rememberTeams(s, g); }); } catch {}
     }));
   }));
-  save('ss.teams', teamsSeen);
+  saveTeams();
 }
 
 async function doSearch() {

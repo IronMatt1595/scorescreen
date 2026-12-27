@@ -244,6 +244,8 @@
   .ohead h2 img, .ohead h2 .logo { width: 6vh; height: 6vh; object-fit: contain; }
   .ohead .sub { font-size: 2.2vh; color: var(--muted); font-weight: 600; }
   .obody { flex: 1; overflow-y: auto; min-height: 0; padding-right: .5vw; touch-action: pan-y; scroll-behavior: auto; }
+  .navslot { display: flex; gap: .8vw; flex: none; align-items: center; }
+  .back.home, .dbtn.home { color: var(--muted); }
   .back { font-size: 2.6vh; padding: 1.3vh 1.8vw; border-radius: 1.4vh; border: .25vh solid var(--faint); background: var(--card); font-weight: 700; cursor: pointer; flex: none; }
   .done { margin-left: auto; font-size: 2.6vh; padding: 1.3vh 3vw; border-radius: 1.4vh; border: none; background: var(--accent); color: var(--on-accent); font-weight: 700; cursor: pointer; flex: none; }
   .obody h3 { font-size: 2.3vh; color: var(--muted); margin: 2.4vh 0 1.2vh; text-transform: uppercase; letter-spacing: .06em; }
@@ -539,10 +541,10 @@
   /* each team: logo stacked over the name, with the big score beside it (mirrored for the home team) */
   #detail.spot .side { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 1.6vw; row-gap: .8vh; align-items: center; min-width: 0; }
   #detail.spot .side .logo { grid-column: 1; grid-row: 1; justify-self: center; width: 12vh; height: 12vh; }
-  #detail.spot .side > div:not(.bigscore) { grid-column: 1; grid-row: 2; text-align: center; min-width: 0; }
+  #detail.spot .side > div:not(.bigscore):not(.logo) { grid-column: 1; grid-row: 2; text-align: center; min-width: 0; }
   #detail.spot .side .bigscore { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
   #detail.spot .side.home { grid-template-columns: auto minmax(0, 1fr); }
-  #detail.spot .side.home .logo, #detail.spot .side.home > div:not(.bigscore) { grid-column: 2; }
+  #detail.spot .side.home .logo, #detail.spot .side.home > div:not(.bigscore):not(.logo) { grid-column: 2; }
   #detail.spot .side.home .bigscore { grid-column: 1; }
   #detail.spot .side b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   #detail.spot .mid { min-width: 0; }
@@ -684,10 +686,10 @@
                 linear-gradient(90deg, var(--ca), var(--ch)) border-box; }
   #detail.spot .dbox.pre .side { grid-template-columns: auto minmax(0, 1fr); column-gap: 1.6vw; }
   #detail.spot .dbox.pre .side .logo { grid-column: 1; grid-row: 1 / span 2; width: 13vh; height: 13vh; }
-  #detail.spot .dbox.pre .side > div:not(.bigscore) { grid-column: 2; grid-row: 1 / span 2; text-align: left; }
+  #detail.spot .dbox.pre .side > div:not(.bigscore):not(.logo) { grid-column: 2; grid-row: 1 / span 2; text-align: left; }
   #detail.spot .dbox.pre .side.home { grid-template-columns: minmax(0, 1fr) auto; }
   #detail.spot .dbox.pre .side.home .logo { grid-column: 2; }
-  #detail.spot .dbox.pre .side.home > div:not(.bigscore) { grid-column: 1; text-align: right; }
+  #detail.spot .dbox.pre .side.home > div:not(.bigscore):not(.logo) { grid-column: 1; text-align: right; }
   #detail.spot .dbox.pre .side b { font-size: 6vh; }
   #detail.spot .dbox.pre .side small { font-family: var(--disp); font-size: 3vh; font-weight: 600; }
   #detail.spot .dbox.pre .mid { font-size: 2.4vh; color: rgba(255, 255, 255, .8); }
@@ -738,6 +740,22 @@
     border: .15vh solid rgba(255, 255, 255, .14); color: rgba(255, 255, 255, .9); font-size: 2.2vh; }
 
   /* startup splash: the arena picture while the first scores load */
+
+  /* her team just won: a few seconds of confetti in the team's colors and a banner, once per win */
+  #cheer { position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, .35);
+    animation: cheerIn .5s ease-out; transition: opacity .9s; cursor: pointer; }
+  #cheer.gone { opacity: 0; pointer-events: none; }
+  #cheer canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .cheercard { position: relative; text-align: center; padding: 4vh 5vw 3.6vh; border-radius: 3.5vh; color: #fff;
+    background: linear-gradient(160deg, color-mix(in srgb, var(--c1) 88%, #000), color-mix(in srgb, var(--c1) 55%, #000));
+    border: .5vh solid var(--c2); box-shadow: 0 2vh 6vh rgba(0, 0, 0, .55); animation: cheerPop .7s cubic-bezier(.2, 1.4, .4, 1); }
+  .cheercard .logo.blank { display: none; }
+  .cheercard .logo { width: 16vh; height: 16vh; margin: 0 auto 1.4vh; display: block; }
+  .cheercard b { display: block; font-family: var(--disp); font-weight: 700; font-size: 11vh; line-height: .95; letter-spacing: .02em; text-shadow: 0 .6vh 2vh rgba(0, 0, 0, .4); }
+  .cheercard span { display: block; font-family: var(--disp); font-weight: 700; font-size: 5.4vh; margin-top: 1.6vh; }
+  .cheercard small { display: block; font-size: 2.2vh; opacity: .8; margin-top: .8vh; letter-spacing: .1em; text-transform: uppercase; }
+  @keyframes cheerIn { from { opacity: 0; } }
+  @keyframes cheerPop { from { transform: scale(.6); opacity: 0; } }
   #splash { position: fixed; inset: 0; z-index: 100; background: #050807 url(assets/splash.webp) center / cover no-repeat; transition: opacity .8s; }
   #splash.gone { opacity: 0; pointer-events: none; }
   #splash .spin { position: absolute; bottom: 8vh; left: 50%; width: 5vh; height: 5vh; margin-left: -2.5vh; border-radius: 50%;
@@ -800,7 +818,7 @@
 
 <!-- Find a score -->
 <div class="overlay" id="search">
-  <div class="ohead"><button class="back" data-act="home">← Back</button><h2>🔍 Find a team</h2></div>
+  <div class="ohead"><span class="navslot" data-navslot></span><h2>🔍 Find a team</h2></div>
   <div class="obody" id="searchBody">
     <div class="searchbar">
       <input id="sq" placeholder="Type a team, like “Western Michigan football”" autocomplete="off">
@@ -813,7 +831,7 @@
 
 <!-- Standings & rankings -->
 <div class="overlay" id="standings">
-  <div class="ohead"><button class="back" data-act="home">← Scores</button><h2>🏆 Standings</h2>
+  <div class="ohead"><span class="navslot" data-navslot></span><h2>🏆 Standings</h2>
     <div class="actions" id="standLeague"></div></div>
   <div class="chips stconfs" id="standConfs"></div>
   <div class="stcols" id="standBody"></div>
@@ -1427,6 +1445,7 @@ async function refresh() {
   } catch (e) { if (gen !== refresh.gen) return; lastError = true; console.error(e); }
   if (gen !== refresh.gen) return;
   render();
+  if (!lastError) cheerCheck();
   // check often while anything is live, or when one of her teams is about to start
   const anyLive = favs.some(f => f.game.state === 'in') || allGames.some(g => g.state === 'in')
     || favNext.some(g => g.state === 'pre' && g.date - Date.now() < 15 * 60e3);
@@ -2410,16 +2429,12 @@ function whereTapped(id) {
   const covered = cells.find(x => x.r === coverRow && x.c === me.c);
   return { pinned: false, row, col: me.c, coverRow, covered: covered?.id, cells, rowIdx };
 }
-let spotFromBoard = false;
 function openSpotlight(id) {
   const f = favs.find(x => x.game.id === id);
   const g = f?.game || (expanded?.id === id && expanded.detail?.fresh) || gameIndex.get(id);
   if (!g) return;
-  spotFromBoard = true;
   settings.spotView = 'gamecast';
-  $('#detail').classList.add('spot');
-  openDetail(g, f?.detail || (expanded?.id === id ? expanded.detail : null));
-  showSpotControls();
+  navStart({ kind: 'game', g, data: f?.detail || (expanded?.id === id ? expanded.detail : null), spot: true, fromBoard: true });
 }
 $('#scroller').addEventListener('pointerup', endDrag);
 $('#scroller').addEventListener('pointercancel', endDrag);
@@ -2569,8 +2584,8 @@ function detailHTML(g, d, spot) {
       ${isUpset(g) ? '<span class="tag upset">UPSET</span>' : ''}
       ${g.state === 'pre' ? '' : statusHTML(g)}
       <div class="dbtns">${viewPick}
-        <button class="dbtn spot" id="spotBtn">${spot ? '⤡ Exit spotlight' : '⛶ Spotlight'}</button>
-        <button class="dbtn" id="closeDetail">✕ Close</button></div></div>
+        ${navTop()?.fromBoard ? '' : `<button class="dbtn spot" id="spotBtn">${spot ? '⤡ Smaller' : '⛶ Spotlight'}</button>`}
+        <span class="navslot" data-navslot>${navButtonsHTML('dbtn')}</span></div></div>
     <div class="matchup" style="${teamVars(g)}">${side(awayOf(g))}${mid}${side(homeOf(g))}</div>
     ${box}${body}`;
 }
@@ -2595,6 +2610,8 @@ async function updateDetail(g) {
   const [d, meeting] = await Promise.all([fetchDetail(cur), needMeeting ? lastMeeting(cur) : Promise.resolve(detailData?.meeting)]);
   if (detailGame !== g) return;               // closed or switched meanwhile
   if (d) { if (meeting !== undefined) d.meeting = meeting; detailData = d; }
+  const top = navTop();
+  if (top?.kind === 'game' && (detailData?.fresh || g).state === 'post' && !top.endedAt) top.endedAt = Date.now();
   paintDetail(g);
   clearTimeout(updateDetail.t);
   const live = (detailData?.fresh || g).state === 'in';
@@ -2607,7 +2624,7 @@ function showSpotControls() {
   showSpotControls.t = setTimeout(() => $('#detail').classList.remove('ctl'), 5000);
 }
 function closeDetail() {
-  detailGame = null; detailData = null; clearTimeout(updateDetail.t); spotFromBoard = false;
+  detailGame = null; detailData = null; clearTimeout(updateDetail.t);
   $('#detail').classList.remove('open', 'spot', 'ctl');
 }
 $('#detail').addEventListener('click', e => {
@@ -2615,16 +2632,13 @@ $('#detail').addEventListener('click', e => {
   const ts = e.target.closest('[data-teamsched]');
   if (ts) {
     const [sport, id] = ts.dataset.teamsched.split('|');
-    closeDetail();
-    document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
-    openSchedule({ sport, id });
+    navGo({ kind: 'team', sport, id });                    // Back comes right back to this game
     return;
   }
   const sv = e.target.closest('[data-spotview]');
   if (sv) { settings.spotView = sv.dataset.spotview; paintDetail(detailGame); showSpotControls(); return; }
   // in Spotlight the buttons are hidden; a tap anywhere brings them back for a few seconds
   if ($('#detail').classList.contains('spot') && !e.target.closest('button')) { showSpotControls(); return; }
-  if (e.target.closest('#spotBtn') && spotFromBoard && $('#detail').classList.contains('spot')) { closeDetail(); return; }
   if (e.target.closest('#spotBtn')) {
     const on = $('#detail').classList.toggle('spot');
     if (on) { settings.spotView = 'gamecast'; showSpotControls(); } else $('#detail').classList.remove('ctl');
@@ -2632,8 +2646,154 @@ $('#detail').addEventListener('click', e => {
     if (detailGame) updateDetail(detailGame);
     return;
   }
-  if (e.target.id === 'detail' || e.target.closest('#closeDetail')) closeDetail();
+  if (e.target.id === 'detail') navBack();                   // a tap outside the box
 });
+
+
+/* ======================= getting around =======================
+   Every full screen (schedules, a team, search, standings, settings, Wi-Fi, a game) is kept in a list in the order
+   it was opened. "← Back" always returns to the screen you came from (labelled with where it goes), and
+   "⌂ Scores" closes everything. Untouched for 10 minutes, a screen goes back to the scores by itself:
+   not Settings or Wi-Fi, and not a game until 10 minutes after it has ended. */
+const nav = { stack: [] };
+const navTop = () => nav.stack[nav.stack.length - 1];
+const AUTO_HOME_MIN = 10;
+function navLabel(st) {
+  if (!st) return 'Scores';
+  if (st.kind === 'teams') return 'Teams';
+  if (st.kind === 'team') return st.name || teamsSeen[st.sport]?.[st.id]?.loc || teamsSeen[st.sport]?.[st.id]?.name || 'Team';
+  if (st.kind === 'search') return 'Search';
+  if (st.kind === 'standings') return 'Standings';
+  if (st.kind === 'settings') return 'Settings';
+  if (st.kind === 'wifi') return 'Wi-Fi';
+  if (st.kind === 'game') { const g = st.g; return g ? `${awayOf(g).abbr} vs ${homeOf(g).abbr}` : 'Game'; }
+  return 'Back';
+}
+function navButtonsHTML(cls = 'back') {
+  const prev = nav.stack[nav.stack.length - 2];
+  return `<button class="${cls}" data-nav="back">← ${esc(navLabel(prev))}</button>`
+    + (prev ? `<button class="${cls} home" data-nav="home">⌂ Scores</button>` : '');
+}
+function paintNav() { document.querySelectorAll('[data-navslot]').forEach(el => { el.innerHTML = navButtonsHTML(el.closest('#detail') ? 'dbtn' : 'back'); }); }
+const SCREENS = {
+  teams: st => { $('#schedule').classList.add('open'); sched.team = null; renderTeamPicker(); $('#schedBody').scrollTop = st.scroll || 0; },
+  team: st => {
+    $('#schedule').classList.add('open');
+    if (sched.team && sched.team.sport === st.sport && sched.team.id === String(st.id) && sched.data && !sched.data.error) {
+      renderTeamSchedule(); $('#schedBody').scrollTop = st.scroll || 0;
+    } else openTeam(st.sport, st.id).then(() => { if (navTop() === st && sched.team) st.name = sched.team.name; });
+  },
+  search: () => showSearch(),
+  standings: () => { $('#standings').classList.add('open'); renderStandings(); },
+  settings: () => showSettings(),
+  wifi: () => showWifi(),
+  game: st => {
+    $('#detail').classList.toggle('spot', !!st.spot);
+    openDetail(st.g, st.data);
+    if (st.spot) showSpotControls();
+  },
+};
+function hideScreens() {
+  ['#schedule', '#search', '#standings', '#wifi', '#settings'].forEach(sel => $(sel).classList.remove('open'));
+  if ($('#detail').classList.contains('open')) closeDetail();
+}
+// remember where the current screen was (scroll position, the game's latest details) before covering it
+function navRemember() {
+  const top = navTop(); if (!top) return;
+  if (top.kind === 'team' || top.kind === 'teams') top.scroll = $('#schedBody').scrollTop;
+  if (top.kind === 'game') { top.data = detailData || top.data; top.g = detailData?.fresh || top.g; top.spot = $('#detail').classList.contains('spot'); }
+}
+function navLeft(st) { if (st?.kind === 'settings') settingsDone(); else if (st?.kind === 'wifi') refresh(); }
+function navShow(st) { hideScreens(); st.at = Date.now(); SCREENS[st.kind](st); paintNav(); }
+function navGo(st) { navRemember(); nav.stack.push(st); navShow(st); }
+function navStart(st) { navHome(); navGo(st); }
+function navBack() {
+  navLeft(nav.stack.pop());
+  const top = navTop();
+  if (top) navShow(top); else hideScreens();
+}
+function navHome() { while (nav.stack.length) navLeft(nav.stack.pop()); hideScreens(); }
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-nav]'); if (!b) return;
+  e.stopPropagation();
+  b.dataset.nav === 'home' ? navHome() : navBack();
+}, true);
+function autoHome() {
+  const top = navTop();
+  if (!top || top.kind === 'settings' || top.kind === 'wifi') return;
+  if (Date.now() - Math.max(lastTouch, top.at || 0) < AUTO_HOME_MIN * 60e3) return;
+  if (top.kind === 'game') {                                 // never during a game (or before it): 10 minutes after it ends
+    const g = detailData?.fresh || top.g;
+    if (!g || g.state !== 'post') return;
+    top.endedAt = top.endedAt || Date.now();
+    if (Date.now() - top.endedAt < AUTO_HOME_MIN * 60e3) return;
+  }
+  navHome();
+}
+
+
+/* ======================= her team won: one celebration per win ======================= */
+// After one of her teams wins (a game the screen saw live, or one that ended in the last 2 hours), confetti in the
+// team's colors falls for a few seconds over a "SPARTANS WIN!" banner with the final score. A tap closes it early.
+// Each game only once; never overnight while the screen is dimmed.
+const cheer = { seenLive: new Set(), done: new Set(load('ss.cheered', [])) };
+function cheerCheck() {
+  for (const f of favs) cheer.seenLive.add(f.game.id);
+  for (const g of pins) {
+    if (g.state !== 'post' || cheer.done.has(g.id)) continue;
+    const me = favTeamOf(g);
+    if (!me?.winner) continue;
+    if (!cheer.seenLive.has(g.id) && Date.now() - endTime(g) > 2 * 3600e3) continue;
+    cheer.done.add(g.id); save('ss.cheered', [...cheer.done].slice(-40));
+    if (idle.dim) continue;
+    celebrate(g, me);
+    break;
+  }
+}
+function celebrate(g, me) {
+  $('#cheer')?.remove();
+  const opp = g.teams.find(t => t !== me) || me;
+  const main = teamTint(me), second = me.alt && me.alt.toLowerCase() !== (me.color || '').toLowerCase() ? me.alt : '#ffffff';
+  const nick = (me.nick || me.name || 'Your team').toUpperCase();
+  const el = document.createElement('div');
+  el.id = 'cheer';
+  el.innerHTML = `<canvas></canvas><div class="cheercard" style="--c1:${main};--c2:${second}">${logoHTML(me)}
+    <b>${esc(nick)} WIN!</b><span>${esc(me.abbr)} ${esc(me.score)} – ${esc(opp.score)} ${esc(opp.abbr)}</span>
+    <small>${esc((g.detail || 'Final').replace(/^Final\//, 'Final · '))}</small></div>`;
+  document.body.appendChild(el);
+  let stop = false;
+  const close = () => { if (stop) return; stop = true; el.classList.add('gone'); setTimeout(() => el.remove(), 1000); };
+  el.addEventListener('click', close);
+  setTimeout(close, 9000);
+  const light = '#' + [1, 3, 5].map(i => Math.round(parseInt(main.slice(i, i + 2), 16) * .45 + 255 * .55).toString(16).padStart(2, '0')).join('');
+  confetti(el.querySelector('canvas'), [main, light, second, '#ffffff', light], 6000, () => stop);
+}
+// paper confetti drawn in code: bursts from both bottom corners, then a shower from the top
+function confetti(cv, colors, ms, stopped) {
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5), w = cv.width = innerWidth * dpr, h = cv.height = innerHeight * dpr;
+  const ctx = cv.getContext('2d'), bits = [], t0 = performance.now();
+  const add = (x, y, vx, vy) => bits.push({ x, y, vx, vy, r: Math.random() * 6, vr: (Math.random() - .5) * .3, s: (6 + Math.random() * 8) * dpr,
+    c: colors[Math.floor(Math.random() * colors.length)], f: Math.random() * 6 });
+  for (let i = 0; i < 90; i++) {
+    const side = i % 2, a = (side ? -1 : 1) * (0.35 + Math.random() * 0.35), sp = (14 + Math.random() * 10) * dpr;
+    add(side ? w : 0, h, Math.sin(a) * sp, -Math.cos(a) * sp);
+  }
+  (function frame(now) {
+    if (stopped()) { ctx.clearRect(0, 0, w, h); return; }
+    const t = now - t0;
+    if (t < ms - 1500 && bits.length < 260) for (let i = 0; i < 3; i++) add(Math.random() * w, -20, (Math.random() - .5) * 2 * dpr, (2 + Math.random() * 2) * dpr);
+    ctx.clearRect(0, 0, w, h);
+    for (let i = bits.length - 1; i >= 0; i--) {
+      const b = bits[i];
+      b.vy += .35 * dpr; b.vx *= .985; b.vy = Math.min(b.vy, 5 * dpr); b.f += .12;
+      b.x += b.vx + Math.sin(b.f) * dpr; b.y += b.vy; b.r += b.vr;
+      if (b.y > h + 30) { bits.splice(i, 1); continue; }
+      ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r); ctx.scale(1, Math.cos(b.f));
+      ctx.fillStyle = b.c; ctx.fillRect(-b.s / 2, -b.s / 4, b.s, b.s / 2); ctx.restore();
+    }
+    if (t < ms || bits.length) requestAnimationFrame(frame); else ctx.clearRect(0, 0, w, h);
+  })(t0);
+}
 
 /* ======================= header controls ======================= */
 $('#leagueBar').addEventListener('click', e => {
@@ -2650,14 +2810,9 @@ const sameTeam = (a, b) => a && b && a.sport === b.sport && String(a.id) === Str
 const isMine = t => settings.favorites.some(m => sameTeam(m, t));
 const isPinned = isMine;
 
-function openSchedule(team) {
-  $('#schedule').classList.add('open');
-  if (team) openTeam(team.sport, team.id); else { sched.team = null; renderTeamPicker(); }
-}
-function closeSchedule() { $('#schedule').classList.remove('open'); }
 
 function renderTeamPicker() {
-  $('#schedHead').innerHTML = `<button class="back" data-act="home">← Scores</button><h2>📅 Schedules</h2>
+  $('#schedHead').innerHTML = `<span class="navslot" data-navslot>${navButtonsHTML()}</span><h2>📅 Schedules</h2>
     <div class="actions"><button class="chip" data-act="find">🔍 Find a team</button></div>`;
   $('#schedLine').innerHTML = '';
   const tiles = settings.favorites.map(t => `
@@ -2738,7 +2893,7 @@ async function openTeam(sport, id) {
 function renderTeamSchedule(jump) {
   const t = sched.team, data = sched.data;
   const mine = isMine(t), pinned = isPinned(t);
-  $('#schedHead').innerHTML = `<button class="back" data-act="teams">← Teams</button>
+  $('#schedHead').innerHTML = `<span class="navslot" data-navslot>${navButtonsHTML()}</span>
     <h2>${logoHTML({ logo: t.logo, abbr: '' })}${esc(t.name)} <span class="sub">${SPORTS[t.sport].icon} ${SPORTS[t.sport].label}</span></h2>
     <div class="actions">
       <button class="chip ${mine ? 'on' : ''}" data-act="mine">${mine ? '✓ In My teams' : '+ Add to My teams'}</button>
@@ -2805,17 +2960,15 @@ function schedRowHTML(g, team, isFocus) {
 $('#schedule').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   const act = b.dataset.act;
-  if (act === 'home') return closeSchedule();
-  if (act === 'find') return openSearch();
-  if (act === 'teams') { sched.team = null; return renderTeamPicker(); }
+  if (act === 'find') return navGo({ kind: 'search' });
   if (act === 'mine') { togglePin(sched.team); return renderTeamSchedule(); }
   if (b.dataset.findleague) { sched.league = b.dataset.findleague; sched.conf = 'All'; sched.showOthers = false; return renderFind(); }
   if (b.dataset.findconf) { sched.conf = b.dataset.findconf; sched.showOthers = false; return renderFind(); }
   if (act === 'others') { sched.showOthers = !sched.showOthers; return $('.otherpanel')?.classList.toggle('open', sched.showOthers); }
-  if (b.dataset.team) { const [sport, id] = b.dataset.team.split('|'); return openTeam(sport, id); }
-  if (b.dataset.game) return openDetail(gameIndex.get(b.dataset.game));
+  if (b.dataset.team) { const [sport, id] = b.dataset.team.split('|'); return navGo({ kind: 'team', sport, id }); }
+  if (b.dataset.game) { const g = gameIndex.get(b.dataset.game); if (g) navGo({ kind: 'game', g }); }
 });
-$('#schedBtn').addEventListener('click', () => openSchedule());
+$('#schedBtn').addEventListener('click', () => navStart({ kind: 'teams' }));
 
 function togglePin(t) {
   if (isPinned(t)) settings.favorites = settings.favorites.filter(m => !sameTeam(m, t));
@@ -2918,20 +3071,19 @@ async function doSearch() {
 
 $('#search').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) { return; }
-  if (b.dataset.act === 'home') return $('#search').classList.remove('open');
   if (b.dataset.schedteam) {
-    const [sport, id, name, logo] = b.dataset.schedteam.split('|');
-    $('#search').classList.remove('open');
-    return openSchedule({ sport, id, name, logo });
+    const [sport, id, name] = b.dataset.schedteam.split('|');
+    return navGo({ kind: 'team', sport, id, name });
   }
 });
 $('#results').addEventListener('click', e => {
   const el = e.target.closest('.card[data-game]');
-  if (el) openDetail(gameIndex.get(el.dataset.game));
+  const g = el && gameIndex.get(el.dataset.game);
+  if (g) navGo({ kind: 'game', g });
 });
 $('#goBtn').addEventListener('click', doSearch);
 $('#sq').addEventListener('keydown', e => { if (e.key === 'Enter') doSearch(); });
-function openSearch() { $('#search').classList.add('open'); $('#sq').focus(); }
+function showSearch() { $('#search').classList.add('open'); if (!$('#results').innerHTML) $('#sq').focus(); }
 /* ======================= on-screen keyboard (search and Wi-Fi passwords) ======================= */
 const KB_LAYOUTS = {
   abc: ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'],
@@ -2990,14 +3142,12 @@ function wifiSummaryHTML() {
     <button class="chip on" data-act="wifi">Wi-Fi settings</button></div>`;
 }
 
-async function openWifi() {
-  closeSettingsOnly();
+async function showWifi() {
   wifi.join = null; wifi.msg = ''; wifi.err = false;
   $('#wifi').classList.add('open');
   renderWifi();
   await Promise.all([refreshWifiStatus(), scanWifi()]);
 }
-function closeWifi() { $('#wifi').classList.remove('open'); refresh(); }
 
 async function scanWifi() {
   wifi.nets = null; renderWifi();
@@ -3014,7 +3164,7 @@ function renderWifi() {
   const j = wifi.join;
   $('#wifiHead').innerHTML = j
     ? `<button class="back" data-act="list">← Networks</button><h2>${j.hidden ? 'Other network' : esc(j.ssid)}</h2>`
-    : `<button class="back" data-act="close">← Back</button><h2>📶 Wi-Fi</h2><div class="actions"><button class="chip" data-act="rescan">↻ Look again</button></div>`;
+    : `<span class="navslot" data-navslot>${navButtonsHTML()}</span><h2>📶 Wi-Fi</h2><div class="actions"><button class="chip" data-act="rescan">↻ Look again</button></div>`;
   if (!ON_DEVICE) {
     $('#wifiBody').innerHTML = `<div class="empty-sched">Wi-Fi settings work on the finished screen.</div>`;
     return;
@@ -3081,7 +3231,6 @@ async function connectWifi() {
 $('#wifi').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b || b.closest('.kb')) return;
   const act = b.dataset.act;
-  if (act === 'close') return closeWifi();
   if (act === 'list') { wifi.join = null; wifi.msg = ''; return renderWifi(); }
   if (act === 'rescan') { wifi.msg = ''; return scanWifi(); }
   if (act === 'hidden') { wifi.join = { hidden: true, secure: true }; wifi.msg = ''; return renderWifi(); }
@@ -3109,7 +3258,7 @@ $('#wifi').addEventListener('click', async e => {
 // Starting up somewhere new with no Wi-Fi: open the Wi-Fi page by itself.
 if (ON_DEVICE) setTimeout(async () => {
   const s = await refreshWifiStatus();
-  if (s && s.available && !s.connected && !anyOverlay()) openWifi();
+  if (s && s.available && !s.connected && !anyOverlay()) navStart({ kind: 'wifi' });
 }, 6000);
 
 /* ======================= standings & rankings page ======================= */
@@ -3296,7 +3445,8 @@ async function renderStandings() {
     + `<div class="otherpanel ${stand.showOthers ? 'open' : ''}">${others.map(c =>
         `<button class="chip ${cur === String(c.id) ? 'on' : ''}" data-standconf="${c.id}">${esc(confShort(c.name))}</button>`).join('')}</div>`;
   const conf = groups.find(c => String(c.id) === cur) || groups.find(c => String(c.id) === mainIds[0]) || groups[0];
-  $('#standBody').innerHTML = rankingsColHTML(sport, poll, mine) + confColHTML(conf, mine);
+  $('#standBody').innerHTML = rankingsColHTML(sport, poll, mine)
+    + (conf ? confColHTML(conf, mine) : '<div class="stcol"><div class="loading">Conference standings aren’t available right now.</div></div>');
 }
 
 function openStandings() {
@@ -3304,13 +3454,11 @@ function openStandings() {
   const f = settings.favorites[0];
   if (f && SPORTS[f.sport]) stand.league = f.sport;
   stand.showOthers = false;
-  $('#standings').classList.add('open');
-  renderStandings();
+  navStart({ kind: 'standings' });
 }
 $('#standBtn').addEventListener('click', openStandings);
 $('#standings').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.act === 'home') return $('#standings').classList.remove('open');
   if (b.dataset.standleague) { stand.league = b.dataset.standleague; stand.showOthers = false; return renderStandings(); }
   if (b.dataset.standconf) { stand.conf[stand.league] = b.dataset.standconf; stand.showOthers = false; return renderStandings(); }
   if (b.dataset.act === 'standothers') { stand.showOthers = !stand.showOthers; $('#standConfs .otherpanel')?.classList.toggle('open', stand.showOthers); }
@@ -3379,27 +3527,23 @@ $('#settings').addEventListener('click', e => {
     const i = +(d.favup ?? d.favdown), j = d.favup ? i - 1 : i + 1, f = settings.favorites;
     [f[i], f[j]] = [f[j], f[i]];
   }
-  else if (d.act === 'findteams') { closeSettings(); openSchedule(); return; }
-  else if (d.act === 'wifi') { openWifi(); return; }
+  else if (d.act === 'findteams') { navGo({ kind: 'teams' }); return; }
+  else if (d.act === 'wifi') { navGo({ kind: 'wifi' }); return; }
   else if (d.themepick) { settings.theme = d.themepick; applyTheme(); }
   else if (d.fieldstyle) { settings.fieldStyle = d.fieldstyle; }
   else if (d.auto) { settings.autoSlide = d.auto === 'true'; }
   else if (d.motion) { settings.motion = d.motion; }
   else if (d.speed) { settings.speed = d.speed; }
-  else if (b.id === 'done') { closeSettings(); return; }
+  else if (b.id === 'done') { navBack(); return; }
   saveSettings();
   renderSettings();
 });
 
-function openSettings() { moreOpen = false; upd.msg = ''; renderSettings(); $('#settings').classList.add('open'); if (ON_DEVICE) loadBrightness(); if (ON_DEVICE) updApi('check').then(i => { upd.info = i; renderUpdates(); }).catch(() => {}); }
-function closeSettingsOnly() { $('#settings').classList.remove('open'); }
-$('#count').addEventListener('click', e => { if (e.target.closest('[data-act="wifi"]')) openWifi(); });
-function closeSettings() {
-  $('#settings').classList.remove('open');
-  rowIdx = 0; favOffset = 0; lastUpdate = null; render();
-  refresh(); schedule();
-}
-$('#gear').addEventListener('click', openSettings);
+function showSettings() { moreOpen = false; upd.msg = ''; renderSettings(); $('#settings').classList.add('open'); if (ON_DEVICE) loadBrightness(); if (ON_DEVICE) updApi('check').then(i => { upd.info = i; renderUpdates(); }).catch(() => {}); }
+$('#count').addEventListener('click', e => { if (e.target.closest('[data-act="wifi"]')) navStart({ kind: 'wifi' }); });
+// leaving Settings: start over at the top of the scores with whatever changed
+function settingsDone() { rowIdx = 0; favOffset = 0; lastUpdate = null; render(); refresh(); schedule(); }
+$('#gear').addEventListener('click', () => navStart({ kind: 'settings' }));
 
 /* ======================= idle screen ======================= */
 // Weather from Open-Meteo (free, no account). The town is set once in Settings → Idle screen.
@@ -3484,8 +3628,7 @@ function paintIdle() {
 }
 async function openIdle() {
   idle.auto = false;
-  closeDetail();
-  document.querySelectorAll('.overlay.open').forEach(o => o.classList.remove('open'));
+  navHome();
   idle.open = true;
   idle.liveAtOpen = new Set(favs.map(f => f.game.id));
   $('#idle').classList.add('open');
@@ -3692,6 +3835,7 @@ function tick() {
   $('#date').textContent = n.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
   if (n.getSeconds() === 0) applyTheme();
   nightlyReload(n);
+  autoHome();
 }
 applyTheme();
 paintIcons();

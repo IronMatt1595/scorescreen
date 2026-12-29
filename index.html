@@ -1447,11 +1447,16 @@ async function refresh() {
   render();
   if (!lastError) cheerCheck();
   // check often while anything is live, or when one of her teams is about to start
-  const anyLive = favs.some(f => f.game.state === 'in') || allGames.some(g => g.state === 'in')
-    || favNext.some(g => g.state === 'pre' && g.date - Date.now() < 15 * 60e3);
+  // How soon to check again: every 20 seconds while any game on the screen is being played; every 30 seconds from
+  // 15 minutes before a game's start time until ESPN says it has started (it can take a few minutes to switch it to
+  // live, and a game can start late); otherwise every 5 minutes. After a failure, try again in a minute.
+  const now = Date.now();
+  const onScreen = [...allGames, ...pins, ...favs.map(f => f.game), ...favNext];
+  const anyLive = onScreen.some(g => g.state === 'in');
+  const aboutToStart = onScreen.some(g => g.state === 'pre' && !g.tbd && g.date - now < 15 * 60e3 && now - g.date < 3 * 3600e3);
   if (typeof idleCheck === 'function') idleCheck();
   clearTimeout(refresh.t);
-  refresh.t = setTimeout(refresh, lastError ? 60e3 : anyLive ? 30e3 : 5 * 60e3);   // after a failure, try again in a minute
+  refresh.t = setTimeout(refresh, lastError ? 60e3 : anyLive ? 20e3 : aboutToStart ? 30e3 : 5 * 60e3);
 }
 
 // Records for a game that came from a team schedule (cached 30 minutes, so this is one extra request per game)

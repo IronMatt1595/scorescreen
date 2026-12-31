@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.29-a",
-  "notes": "Scores update every 20 seconds while games are on, and every 30 seconds from 15 minutes before a game's start time until it starts.",
+  "version": "2026.12.31-hi",
+  "notes": "Hi Mom!",
   "assets": [
     "b-400.woff",
     "b-500.woff",

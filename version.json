@@ -1,6 +1,6 @@
 {
-  "version": "2026.12.31-a",
-  "notes": "Back to the regular idle screen.",
+  "version": "2027.01.02-a",
+  "notes": "The idle screen with the countdown now shows whenever no game is being played. The scores come up when a game starts or when you tap, and the idle screen returns 10 minutes later.",
   "assets": [
     "b-400.woff",
     "b-500.woff",

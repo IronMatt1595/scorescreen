@@ -953,6 +953,7 @@ settings.showNext = true;                  // upcoming games are always shown no
   delete settings.myTeams;
 }
 if (!['normal', 'large', 'larger'].includes(settings.textSize)) settings.textSize = 'large';
+if (typeof settings.idleFirst !== 'boolean') settings.idleFirst = true;   // idle screen between games
 if (!settings.sleep || typeof settings.sleep.start !== 'number') settings.sleep = { on: true, start: 60, end: 480 };   // idle screen 1:00–8:00 AM
 if (!Array.isArray(settings.favorites)) settings.favorites = structuredClone(DEFAULTS.favorites);
 let teamsSeen = load('ss.teams', {});   // { sport: { id: {name, loc, abbr, logo, conf} } }
@@ -3631,8 +3632,10 @@ function paintIdle() {
   if ($('#idleGame').dataset.html !== game) { $('#idleGame').innerHTML = game; $('#idleGame').dataset.html = game; }
   $('#idleCount').innerHTML = idleCountHTML();
 }
-async function openIdle() {
+async function openIdle(how = 'manual') {
   idle.auto = false;
+  idle.how = how;                      // 'manual' (🌙), 'between' (no games on), 'night' (sleep schedule)
+  idle.wasLive = gamesLive();          // opened during a game (by 🌙): stays up for that game
   navHome();
   idle.open = true;
   idle.liveAtOpen = new Set(favs.map(f => f.game.id));
@@ -3646,6 +3649,7 @@ function closeIdle() { idle.open = false; idle.auto = false; nightDim(false); $(
 // Sleep schedule: the idle screen comes up by itself overnight and goes away in the morning
 const fmtMin = m => new Date(2000, 0, 1, Math.floor(m / 60), m % 60).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 let lastTouch = Date.now();
+const bootTouch = lastTouch;          // not a real touch: after starting up, the idle screen comes up within a minute
 document.addEventListener('pointerdown', () => { lastTouch = Date.now(); }, true);
 function inSleepWindow(n = new Date()) {
   const sl = settings.sleep, m = n.getHours() * 60 + n.getMinutes();
@@ -3661,16 +3665,43 @@ function nightDim(on) {
 }
 function sleepTick(n) {
   const inWin = inSleepWindow(n);
-  if (inWin && !idle.open && Date.now() - lastTouch > (sleepTick.was ? 5 * 60e3 : 60e3)) { openIdle().then(() => {}); idle.auto = true; nightDim(true); }
-  else if (!inWin && sleepTick.was && idle.open && idle.auto) closeIdle();
+  if (inWin && !idle.open && Date.now() - lastTouch > (sleepTick.was ? 5 * 60e3 : 60e3)) { openIdle('night').then(() => {}); idle.auto = true; nightDim(true); }
+  else if (!inWin && sleepTick.was && idle.open && idle.auto) {
+    // morning: with nothing being played, stay on the idle screen (at normal brightness) instead of switching to the scores
+    if (settings.idleFirst && !gamesLive()) { nightDim(false); idle.auto = false; idle.how = 'between'; }
+    else closeIdle();
+  }
   sleepTick.was = inWin;
 }
 // When one of her teams' games starts while the idle screen is up, go back to the scores by itself.
+// Idle screen between games: whenever no game on the board is being played, the idle screen (clock + countdown) shows.
+// A game going live brings up the scores; a tap shows them too, and 10 minutes after the last touch (or after the last
+// game ended) with nothing live, the idle screen comes back. Overnight the sleep schedule takes over as before.
+const IDLE_BETWEEN_MIN = 10;
+let lastLiveSeen = 0;
+const gamesLive = () => favs.length > 0 || allGames.some(g => g.state === 'in');
+function idleBetweenTick(n) {
+  if (!settings.idleFirst || !lastUpdate || lastError) return;
+  const live = gamesLive();
+  if (live) lastLiveSeen = Date.now();
+  if (inSleepWindow(n)) return;                                   // nighttime: the sleep schedule decides
+  if (idle.open) {
+    if (live && (idle.how === 'between' || !idle.wasLive)) closeIdle();   // a game started: show the scores
+    return;
+  }
+  if (live) return;
+  const top = navTop();
+  if (top && (top.kind === 'settings' || top.kind === 'wifi')) return;
+  if (document.querySelector('#cheer')) return;
+  const touched = lastTouch === bootTouch ? bootTouch - (IDLE_BETWEEN_MIN - 1) * 60e3 : lastTouch;
+  if (Date.now() - Math.max(touched, lastLiveSeen) < IDLE_BETWEEN_MIN * 60e3) return;
+  openIdle('between');
+}
 function idleCheck() {
   if (idle.open && favs.some(f => !idle.liveAtOpen.has(f.game.id))) closeIdle();
 }
 $('#idle').addEventListener('click', closeIdle);
-$('#idleBtn').addEventListener('click', openIdle);
+$('#idleBtn').addEventListener('click', () => openIdle('manual'));
 setInterval(() => { if (idle.open) { paintIdle(); if (new Date().getSeconds() === 0) loadWeather(); } }, 1000);
 
 // Settings → Idle screen: pick the town for the weather
@@ -3685,6 +3716,9 @@ function renderIdleSettings() {
       <div class="chips">${wxPick.msg ? `<span class="note">${esc(wxPick.msg)}</span>` : ''}${(wxPick.results || []).map((r, i) =>
         `<button class="chip" data-wxpick="${i}">${esc(r.label)}</button>`).join('')}</div>` : ''}
     <div class="note">Tap 🌙 at the top of the main screen for the idle screen: big clock, weather, and a countdown to your team’s next game. Tap anywhere to come back. It switches back to the scores by itself when one of your teams’ games starts.</div>
+    <div class="sport-head" style="font-size:2.6vh;margin-top:2.4vh">Idle screen between games
+      <button class="switch ${settings.idleFirst ? 'on' : ''}" data-idlefirst="1" aria-label="Idle screen between games"></button></div>
+    <div class="note">${settings.idleFirst ? `When no game is being played, the screen shows the idle screen. It switches to the scores when a game starts, and comes back ${IDLE_BETWEEN_MIN} minutes after the last game ends or the last tap.` : 'The scores stay up; the idle screen only shows when you tap 🌙 or during the sleep schedule.'}</div>
     <div class="sport-head" style="font-size:2.6vh;margin-top:2.4vh">Sleep schedule
       <button class="switch ${settings.sleep.on ? 'on' : ''}" data-sleep="toggle" aria-label="Sleep schedule"></button></div>
     ${settings.sleep.on ? `<div class="sleeprow">Idle screen from
@@ -3714,6 +3748,7 @@ $('#settings').addEventListener('click', e => {
     else { const k = a.startsWith('start') ? 'start' : 'end'; sl[k] = (sl[k] + (a.endsWith('+') ? 30 : -30) + 1440) % 1440; }
     saveSettings(); return renderIdleSettings();
   }
+  if (b.dataset.idlefirst) { settings.idleFirst = !settings.idleFirst; saveSettings(); return renderIdleSettings(); }
   if (b.dataset.act === 'wxchange') { wxPick.open = !wxPick.open; wxPick.results = null; wxPick.msg = ''; return renderIdleSettings(); }
   if (b.dataset.act === 'wxsearch') return searchTown();
   if (b.dataset.wxpick) {
@@ -3841,12 +3876,13 @@ function tick() {
   if (n.getSeconds() === 0) applyTheme();
   nightlyReload(n);
   autoHome();
+  idleBetweenTick(n);
 }
 applyTheme();
 paintIcons();
 document.documentElement.dataset.text = settings.textSize;
 tick(); setInterval(tick, 1000);
-if (load('ss.reopenIdle', false)) { save('ss.reopenIdle', false); setTimeout(() => { openIdle(); idle.auto = inSleepWindow(); if (idle.auto) nightDim(true); }, 1500); }
+if (load('ss.reopenIdle', false)) { save('ss.reopenIdle', false); setTimeout(() => { openIdle(inSleepWindow() ? 'night' : 'between'); idle.auto = inSleepWindow(); if (idle.auto) nightDim(true); }, 1500); }
 render();
 refresh();
 schedule();
